@@ -1,0 +1,57 @@
+# Project-specific
+/spektrafilm/
+/docs/
+CLAUDE.md
+HANDOFF.md
+implementation.md
+IMPLEMENTATION.md
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.numba_cache/
+build/
+dist/
+
+# Rust / Tauri
+target/
+**/src-tauri/target/
+**/src-tauri/gen/
+
+# Node
+node_modules/
+.pnpm-store/
+.next/
+.vite/
+coverage/
+
+# Temp
+tmp/
+*.tmp
