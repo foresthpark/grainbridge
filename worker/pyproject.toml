@@ -1,0 +1,51 @@
+[project]
+name = "sfworker"
+version = "0.0.0"
+description = "Python worker that runs spektrafilm for the Capture One companion app"
+requires-python = ">=3.13"
+license = { text = "GPL-3.0-only" }
+dependencies = [
+    "spektrafilm",
+    # Core runtime deps of spektrafilm, newest versions its constraints allow.
+    "numpy",
+    "scipy",
+    "colour-science",
+    "scikit-image",
+    "opt-einsum",
+    "numba",
+    "OpenImageIO",
+    "pyfftw",
+    "exiv2",
+    # Imported at module load by spektrafilm (utils/__init__, gamut_compression, ...).
+    "matplotlib",
+    "rawpy",
+    "lensfunpy",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv.sources]
+# Pinned by commit SHA (docs/HANDOFF.md section 1). Bump deliberately.
+spektrafilm = { git = "https://github.com/andreavolpato/spektrafilm", rev = "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc" }
+
+# Declare spektrafilm's metadata ourselves so uv skips its GUI, LUT creator,
+# Qt, napari and LUT creator dependencies. Keep the ranges in sync with
+# upstream's pyproject.toml at the pinned SHA.
+[[tool.uv.dependency-metadata]]
+name = "spektrafilm"
+version = "0.3.4"
+requires-dist = [
+    "numpy~=2.4",
+    "scipy~=1.17",
+    "colour-science~=0.4.6",
+    "scikit-image~=0.26",
+    "opt-einsum~=3.4.0",
+    "numba~=0.64",
+    "OpenImageIO~=3.1.11",
+    "pyfftw~=0.15.0",
+    "exiv2~=0.18.1",
+    "matplotlib~=3.10",
+    "rawpy~=0.26.1",
+    "lensfunpy~=1.18.0",
+]

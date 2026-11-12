@@ -1,0 +1,14 @@
+This project is a companion app for Capture One that runs spektrafilm.
+
+spektrafilm
+  by Andrea Volpato
+  https://github.com/andreavolpato/spektrafilm
+  Engine: GNU GPL v3 (see LICENSE)
+  Film and paper profiles, LUTs, and derivatives: CC BY-SA 4.0
+  (https://github.com/andreavolpato/spektrafilm/blob/main/SPEKTRAFILM_LICENSE.txt)
+
+This app uses spektrafilm as an unmodified, pinned dependency.
+It does not redistribute modified profiles or LUTs. If that changes,
+a CHANGELOG.txt describing the modifications will ship with them.
+
+Film modeling powered by spektrafilm.
