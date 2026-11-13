@@ -1,3 +1,11 @@
+[build-system]
+requires = ["uv_build>=0.11.1,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sfworker"
+module-root = ""
+
 [project]
 name = "sfworker"
 version = "0.0.0"

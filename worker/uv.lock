@@ -827,7 +827,7 @@ wheels = [
 [[package]]
 name = "sfworker"
 version = "0.0.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "colour-science" },
     { name = "exiv2" },
