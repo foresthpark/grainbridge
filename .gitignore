@@ -1,6 +1,8 @@
 # Project-specific
 /spektrafilm/
 /docs/
+/test-raws/
+/test_raws/
 CLAUDE.md
 HANDOFF.md
 implementation.md

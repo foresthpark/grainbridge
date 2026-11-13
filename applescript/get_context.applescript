@@ -1,0 +1,29 @@
+-- Read-only: report Capture One's version, document, and selected variants.
+-- Result is plain "key: value" lines for the app to parse.
+tell application "Capture One"
+	set report to "app_version: " & (app version) & linefeed
+	set doc to current document
+	set report to report & "document_name: " & (name of doc) & linefeed
+	set report to report & "document_kind: " & ((kind of doc) as text) & linefeed
+	try
+		set report to report & "document_path: " & (POSIX path of (path of doc as alias)) & linefeed
+	on error
+		set report to report & "document_path: (unavailable)" & linefeed
+	end try
+	set selectedVariants to selected variants
+	set report to report & "selected_count: " & (count of selectedVariants) & linefeed
+	repeat with v in selectedVariants
+		set img to parent image of v
+		set report to report & "variant: " & (name of v) & linefeed
+		set report to report & "  image_path: " & (path of img) & linefeed
+		set dims to dimensions of img
+		set report to report & "  image_dimensions: " & ((item 1 of dims) as text) & "x" & ((item 2 of dims) as text) & linefeed
+		try
+			set report to report & "  crop_size: " & ((crop width of v) as text) & "x" & ((crop height of v) as text) & linefeed
+		end try
+		try
+			set report to report & "  film_curve: " & (film curve of adjustments of v) & linefeed
+		end try
+	end repeat
+	return report
+end tell

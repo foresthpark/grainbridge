@@ -84,6 +84,7 @@ def main():
     parser.add_argument("--film", default="kodak_portra_400")
     parser.add_argument("--paper", default="kodak_portra_endura")
     parser.add_argument("--ev", type=float, default=0.0, help="exposure compensation in EV")
+    parser.add_argument("--linear-input", action="store_true", help="input is linear light (upstream test image), not a Capture One export")
     args = parser.parse_args()
 
     started = time.perf_counter()
@@ -92,7 +93,8 @@ def main():
 
     params = init_params(film_profile=args.film, print_profile=args.paper)
     params.io.input_color_space = "ProPhoto RGB"
-    params.io.input_cctf_decoding = False  # confirmed in Step 3
+    # Capture One ProPhoto exports are gamma 1.8 encoded (Step 3); upstream's test image is linear.
+    params.io.input_cctf_decoding = not args.linear_input
     params.io.output_color_space = "ProPhoto RGB"
     params.io.output_cctf_encoding = True
     params.camera.auto_exposure = False  # exposure is locked by the worker (Step 8)
