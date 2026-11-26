@@ -1,0 +1,64 @@
+// Port of app/src/Adjustments.tsx.
+import SwiftUI
+
+struct Adjustments: View {
+    @Bindable var model: BridgeModel
+    /// True while the exposure slider moves, so previews render small.
+    @Binding var isDragging: Bool
+
+    /// Long edge of the film frame in mm. 645 and 6×6 share a long edge in the engine.
+    private static let formats: [(label: String, longEdgeMM: Double)] = [("135", 36), ("645 / 6×6", 56), ("6×7", 70)]
+    private static let exposureRangeEV = -2.0...2.0
+
+    var body: some View {
+        Form {
+            if model.look.paper != nil, let catalog = model.catalog {
+                Picker("Print paper", selection: $model.look.paper) {
+                    ForEach(catalog.papers) { Text($0.name).tag(Optional($0.id)) }
+                }
+            }
+
+            Picker("Film format", selection: $model.look.formatLongEdgeMM) {
+                ForEach(Self.formats, id: \.longEdgeMM) { Text($0.label).tag($0.longEdgeMM) }
+            }
+            .pickerStyle(.segmented)
+
+            Picker("Metering", selection: $model.look.metering) {
+                ForEach(Metering.allCases, id: \.self) { Text(label(for: $0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Text(hint(for: model.look.metering))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            LabeledContent("Exposure") {
+                Slider(value: $model.look.exposureEV, in: Self.exposureRangeEV, step: 0.1) { isEditing in
+                    isDragging = isEditing
+                    if !isEditing { Task { await model.lookChanged() } }
+                }
+                Text(String(format: "%+.1f EV", model.look.exposureEV))
+                    .monospacedDigit()
+                    .frame(width: 56, alignment: .trailing)
+            }
+
+            Toggle("Grain", isOn: $model.look.grainActive)
+        }
+        .formStyle(.grouped)
+    }
+
+    private func label(for metering: Metering) -> String {
+        switch metering {
+        case .subject: "Subject"
+        case .balanced: "Balanced"
+        case .highlights: "Highlights"
+        }
+    }
+
+    private func hint(for metering: Metering) -> String {
+        switch metering {
+        case .subject: "Brightens the centre of the frame. Upstream's default."
+        case .balanced: "Averages the whole frame."
+        case .highlights: "Protects bright areas. The rest of the image gets darker."
+        }
+    }
+}

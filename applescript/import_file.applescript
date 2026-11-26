@@ -3,18 +3,38 @@
 -- path given, and the caller may delete its own copy. "UNKNOWN" if the image did not show up in time.
 -- Usage: osascript import_file.applescript /path/to/file.tif
 -- Capture One only accepts text paths here, not file objects.
+-- The import switches to a new import collection with nothing selected, so the collection and variant
+-- open before it are restored. A variant can only be selected inside a collection that holds it.
 on run argv
 	set filePath to item 1 of argv
 	set fileName to do shell script "basename " & quoted form of filePath
 	tell application "Capture One"
 		set doc to current document
+		set previousCollection to current collection of doc
+		set previousSelection to selected variants
 		import doc source {filePath}
 		repeat 40 times
 			delay 0.5
 			repeat with im in images of (collection "All Images" of doc)
-				if (name of im) is fileName then return path of im
+				if (name of im) is fileName then
+					my reselect(doc, previousCollection, previousSelection)
+					return path of im
+				end if
 			end repeat
 		end repeat
+		my reselect(doc, previousCollection, previousSelection)
 	end tell
 	return "UNKNOWN"
 end run
+
+on reselect(doc, previousCollection, previousSelection)
+	tell application "Capture One"
+		try
+			set current collection of doc to previousCollection
+		end try
+		if (count of previousSelection) is 0 then return
+		try
+			select doc variant (item 1 of previousSelection)
+		end try
+	end tell
+end reselect

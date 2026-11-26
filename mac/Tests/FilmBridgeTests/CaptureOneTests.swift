@@ -79,5 +79,7 @@ final class CaptureOneTests: XCTestCase {
         print("LIVE placed at \(placed.path)")
         XCTAssertTrue(FileManager.default.fileExists(atPath: placed.path))
         XCTAssertNotEqual(placed, selection.imagePath)
+        let afterPlace = try await CaptureOne.selection()
+        XCTAssertEqual(afterPlace.imagePath, selection.imagePath, "placing selects the source again")
     }
 }
