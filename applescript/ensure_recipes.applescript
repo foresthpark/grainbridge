@@ -2,7 +2,8 @@
 -- document if they do not exist yet, set them up, and read every setting back.
 -- Capture One silently ignores invalid values, so the read-back is what proves a setting took.
 -- Recipes live per document, so run this on every open.
--- Usage: osascript ensure_recipes.applescript /path/to/export/folder
+-- Usage: osascript ensure_recipes.applescript /path/to/export/folder [full]
+-- With "full", only the full recipe is set up (the native app exports once at full resolution).
 -- Result: "ok", or lines starting with "MISMATCH".
 on run argv
 	set exportFolder to POSIX file (item 1 of argv)
@@ -10,7 +11,9 @@ on run argv
 	tell application "Capture One"
 		set doc to current document
 	end tell
-	set problems to problems & my ensureRecipe(doc, "spektrafilm proxy", true, exportFolder)
+	if (count of argv) < 2 or (item 2 of argv) is not "full" then
+		set problems to problems & my ensureRecipe(doc, "spektrafilm proxy", true, exportFolder)
+	end if
 	set problems to problems & my ensureRecipe(doc, "spektrafilm full", false, exportFolder)
 	if problems is "" then return "ok"
 	return problems

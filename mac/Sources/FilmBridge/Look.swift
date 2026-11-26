@@ -1,0 +1,106 @@
+// Port of worker/sfworker/looks.py, moved to the Negs helper's params (Phase 0, 2026-11-25).
+import Foundation
+
+/// How the starting exposure is metered (upstream's `auto_exposure_method`).
+/// "highlights" protects bright areas and makes the rest of the image darker.
+enum Metering: String, Codable, CaseIterable {
+    case subject, balanced, highlights
+
+    var upstreamMethod: String {
+        switch self {
+        case .subject: "center_weighted"
+        case .balanced: "average"
+        case .highlights: "highlight_weighted"
+        }
+    }
+}
+
+/// The user's choice of film, paper and settings. Only these fields reach the engine.
+struct Look: Codable, Equatable {
+    static let schema = 1
+    static let exposureRangeEV = -5.0...5.0
+    static let formatRangeMM = 10.0...200.0
+    static let defaultFormatLongEdgeMM = 36.0 // 135 film
+
+    var schema = Look.schema
+    var film: String
+    /// nil for slides, which skip the print step.
+    var paper: String?
+    var formatLongEdgeMM = Look.defaultFormatLongEdgeMM
+    var exposureEV = 0.0
+    var grainActive = true
+    var metering = Metering.subject
+
+    /// A cleaned copy: a missing paper becomes the film's target print, slides lose theirs.
+    func validated(in catalog: Catalog) throws -> Look {
+        guard schema == Look.schema else { throw EngineError(message: "Unsupported look schema \(schema)") }
+        guard let stock = catalog.stock(film), !stock.isPaper else { throw EngineError(message: "Unknown film: \(film)") }
+        var look = self
+        look.paper = stock.isSlide ? nil : (paper ?? stock.targetPrint)
+        if let paper = look.paper, catalog.stock(paper)?.isPaper != true {
+            throw EngineError(message: "Unknown paper: \(paper)")
+        }
+        guard Look.formatRangeMM.contains(formatLongEdgeMM) else {
+            throw EngineError(message: "Film format out of range: \(formatLongEdgeMM)")
+        }
+        guard Look.exposureRangeEV.contains(exposureEV) else {
+            throw EngineError(message: "Exposure out of range: \(exposureEV)")
+        }
+        return look
+    }
+
+    /// The helper's `paper` argument. It needs one even for slides, where the route skips printing.
+    func helperPaper(in catalog: Catalog) -> String {
+        paper ?? catalog.papers.first { !$0.isCinePrint }?.id ?? ""
+    }
+
+    /// Fields set on top of the helper's defaults. Exposure model (HANDOFF Decision log, Step 3):
+    /// auto exposure off and print compensation off, so camera EV is a brightness control and the
+    /// locked EV reproduces upstream's auto exposure.
+    func overrides(lockedEV: Double, cropFraction: Double, outputSpace: String) -> [String: JSONValue] {
+        var fields = Look.parityOverrides(isSlide: paper == nil)
+        fields["io.output_color_space"] = .string(outputSpace)
+        fields["camera.auto_exposure"] = .bool(false)
+        fields["camera.exposure_compensation_ev"] = .number(lockedEV + exposureEV)
+        fields["camera.film_format_mm"] = .number(formatLongEdgeMM * cropFraction)
+        fields["film_render.grain.active"] = .bool(grainActive)
+        return fields
+    }
+
+    /// Fields for the render that measures the locked EV: upstream's own metering inside the engine,
+    /// read back from `film_histogram.ev` (Forest's call, Phase 0e).
+    func meteringOverrides() -> [String: JSONValue] {
+        var fields = Look.parityOverrides(isSlide: paper == nil)
+        fields["camera.auto_exposure"] = .bool(true)
+        fields["camera.auto_exposure_method"] = .string(metering.upstreamMethod)
+        fields["camera.exposure_compensation_ev"] = .number(0)
+        fields["film_render.grain.active"] = .bool(false)
+        return fields
+    }
+
+    static func params(defaults: JSONValue, overrides: [String: JSONValue]) -> JSONValue {
+        var params = defaults
+        for (path, value) in overrides { params[path] = value }
+        return params
+    }
+
+    /// Settings that make the helper match upstream 28bf883 to mean ΔE00 0.0001 (Phase 0d).
+    /// Negs' own defaults (`auto` input, `guard`, `via_d65`) differ from upstream on purpose.
+    private static func parityOverrides(isSlide: Bool) -> [String: JSONValue] {
+        [
+            "io.input_interpretation": .object(["mode": .string("manual")]),
+            "io.input_color_space": .string("ProPhoto RGB"),
+            "io.input_cctf_decoding": .bool(true),
+            "io.output_cctf_encoding": .bool(true),
+            "io.scan_film": .bool(isSlide),
+            "workflow.route": .string(isSlide ? "input > film > scan" : "input > film > print > scan"),
+            "enlarger.print_exposure_compensation": .bool(false),
+            "settings.spectral_boundary": .string("upstream"),
+            "settings.output_adaptation": .string("direct"),
+            "settings.use_enlarger_lut": .bool(false),
+            "settings.use_scanner_lut": .bool(false),
+            // Fast stats makes grain non-repeatable (HANDOFF 6f).
+            "settings.use_fast_stats": .bool(false),
+        ]
+    }
+}

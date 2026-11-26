@@ -1,0 +1,168 @@
+// Port of app/src-tauri/src/c1.rs. Runs the scripts in applescript/ through osascript.
+import Foundation
+
+/// What Capture One reports about the selected variant.
+struct Selection: Equatable {
+    let documentName: String
+    let isSession: Bool
+    let capturesFolder: URL?
+    let imagePath: URL
+    let variantName: String
+    /// Crop long edge divided by uncropped long edge. Grain and halation are sized from this (HANDOFF 6f).
+    let cropFraction: Double
+}
+
+enum CaptureOne {
+    static let fullRecipe = "spektrafilm full"
+    static let exportTimeout: Duration = .seconds(120)
+    static let pollInterval: Duration = .milliseconds(250)
+
+    /// The scripts ship in the bundle's Resources; FILMBRIDGE_APPLESCRIPT overrides it for tests.
+    static var scriptFolder: URL {
+        ProcessInfo.processInfo.environment["FILMBRIDGE_APPLESCRIPT"].map(URL.init(fileURLWithPath:))
+            ?? Bundle.main.resourceURL!.appendingPathComponent("applescript")
+    }
+
+    static func selection() async throws -> Selection {
+        try parseSelection(try await runScript("get_context"))
+    }
+
+    static func parseSelection(_ report: String) throws -> Selection {
+        func field(_ key: String) -> String? {
+            report.split(separator: "\n").lazy
+                .compactMap { line -> String? in
+                    let trimmed = line.trimmingCharacters(in: .whitespaces)
+                    return trimmed.hasPrefix("\(key): ") ? String(trimmed.dropFirst(key.count + 2)) : nil
+                }
+                .first
+        }
+        func longEdge(_ value: String?) -> Double? {
+            let sides = value?.split(separator: "x").compactMap { Double($0) } ?? []
+            return sides.count == 2 ? sides.max() : nil
+        }
+        guard field("selected_count") == "1" else { throw EngineError(message: "Select exactly one image in Capture One") }
+        guard let imagePath = field("image_path") else { throw EngineError(message: "Capture One did not report the image path") }
+        // image_dimensions can be one pixel off the export size (6719 vs 6720), so cap at 1.
+        var cropFraction = 1.0
+        if let crop = longEdge(field("crop_size")), let full = longEdge(field("image_dimensions")), full > 0 {
+            cropFraction = min(crop / full, 1)
+        }
+        return Selection(documentName: field("document_name") ?? "",
+                         isSession: field("document_kind") == "session",
+                         capturesFolder: field("captures_folder").map { URL(fileURLWithPath: $0, isDirectory: true) },
+                         imagePath: URL(fileURLWithPath: imagePath),
+                         variantName: field("variant") ?? "",
+                         cropFraction: cropFraction)
+    }
+
+    /// Exports the selected variant at full resolution through a Linear Response clone into `folder`,
+    /// which must be new and empty: the first finished `.tif` in it is taken as the export.
+    static func exportFull(to folder: URL) async throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let recipes = try await runScript("ensure_recipes", [folder.path, "full"])
+        guard recipes == "ok" else { throw EngineError(message: "Capture One recipe settings did not apply:\n\(recipes)") }
+        let job = try await runScript("export_selected", [fullRecipe])
+        if job.hasPrefix("ERROR:") {
+            if job.contains("Invalid process output folder") {
+                // Seen on a new catalog: its own output folder is an unset relative path, and Capture One
+                // refuses to process even when the recipe has a custom location.
+                throw EngineError(message: "Capture One has no valid output folder for this catalog. Open the Process tab, set an Output Location for the catalog, then try again.")
+            }
+            throw EngineError(message: "Capture One could not export the image:\(job.dropFirst(6))")
+        }
+        let ids = job.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        let exported = await Result(catching: { try await waitForTIFF(in: folder) })
+        // The clone only exists for this export. Delete it even if the export failed.
+        if ids.count >= 4 { _ = try? await runScript("delete_variant", Array(ids[1...3])) }
+        return try exported.get()
+    }
+
+    /// Puts the rendered TIFF where Capture One shows it, as `<stem>_sf_<film>.tif`. Never overwrites a file.
+    /// Sessions: Capture One watches the session's Capture folder.
+    /// Catalogs: stage in ~/Pictures/Film Bridge and import; Capture One copies it into the library
+    /// by the catalog's import settings (next to the source, by date, on the throwaway catalog).
+    static func placeResult(_ rendered: URL, for selection: Selection, film: String) async throws -> URL {
+        let fm = FileManager.default
+        let folder = selection.isSession ? (selection.capturesFolder ?? stagingFolder) : stagingFolder
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = freeName(in: folder, base: "\(selection.imagePath.deletingPathExtension().lastPathComponent)_sf_\(film)")
+        // Copy under a temporary name first so Capture One never sees a half-written file.
+        let partial = target.appendingPathExtension("partial")
+        do { try fm.copyItem(at: rendered, to: partial) }
+        catch { throw EngineError(message: "Cannot save the result to \(folder.path): \(error.localizedDescription)") }
+        try fm.moveItem(at: partial, to: target)
+        if selection.isSession { return target }
+
+        let imported = try await runScript("import_file", [target.path])
+        // UNKNOWN: Capture One has not shown it yet; keep the staged file, it may be referenced in place.
+        if imported == "UNKNOWN" { return target }
+        let importedURL = URL(fileURLWithPath: imported)
+        // Capture One made its own copy in the library, so the staged one is redundant.
+        if importedURL.standardizedFileURL != target.standardizedFileURL { try? fm.removeItem(at: target) }
+        return importedURL
+    }
+
+    /// Capture One refuses temporary folders (/private/tmp, /var/folders) as a recipe location and quietly
+    /// keeps its own, so exports go under the app's Caches folder, one new subfolder per export.
+    static var exportsFolder: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("studio.doubletree.filmbridge/exports", isDirectory: true)
+    }
+
+    static func newExportFolder() -> URL {
+        exportsFolder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    static var stagingFolder: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/Film Bridge", isDirectory: true)
+    }
+
+    static func freeName(in folder: URL, base: String) -> URL {
+        let first = folder.appendingPathComponent("\(base).tif")
+        if !FileManager.default.fileExists(atPath: first.path) { return first }
+        return (2...).lazy.map { folder.appendingPathComponent("\(base)_\($0).tif") }
+            .first { !FileManager.default.fileExists(atPath: $0.path) }!
+    }
+
+    /// Capture One writes `name.tif.tmp` and renames it when done, so only a finished `.tif` counts.
+    private static func waitForTIFF(in folder: URL) async throws -> URL {
+        let deadline = ContinuousClock.now + exportTimeout
+        while ContinuousClock.now < deadline {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            if let name = names.first(where: { $0.hasSuffix(".tif") }) { return folder.appendingPathComponent(name) }
+            try await Task.sleep(for: pollInterval)
+        }
+        throw EngineError(message: "Capture One did not finish the export in time")
+    }
+
+    /// Runs one script off the main thread. osascript's stderr carries harmless CFURL warnings,
+    /// so it only matters when the exit code is non-zero (Phase 0f).
+    static func runScript(_ name: String, _ arguments: [String] = []) async throws -> String {
+        let script = scriptFolder.appendingPathComponent("\(name).applescript")
+        return try await Task.detached {
+            let process = Process(), output = Pipe(), errors = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            process.arguments = [script.path] + arguments
+            process.standardOutput = output
+            process.standardError = errors
+            try process.run()
+            let stdout = output.fileHandleForReading.readDataToEndOfFile()
+            let stderr = errors.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else {
+                let message = String(decoding: stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+                if message.contains("-1743") || message.contains("not allowed") {
+                    throw EngineError(message: "Allow Film Bridge to control Capture One in System Settings > Privacy & Security > Automation")
+                }
+                throw EngineError(message: "Capture One script \(name) failed: \(message)")
+            }
+            return String(decoding: stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        }.value
+    }
+}
+
+private extension Result where Failure == Error {
+    init(catching body: () async throws -> Success) async {
+        do { self = .success(try await body()) } catch { self = .failure(error) }
+    }
+}

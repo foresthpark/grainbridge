@@ -1,0 +1,114 @@
+{
+ "fujifilm_c200": {
+  "paper": false,
+  "slide": false
+ },
+ "fujifilm_crystal_archive_typeii": {
+  "paper": true,
+  "slide": false
+ },
+ "fujifilm_pro_400h": {
+  "paper": false,
+  "slide": false
+ },
+ "fujifilm_provia_100f": {
+  "paper": false,
+  "slide": true
+ },
+ "fujifilm_velvia_100": {
+  "paper": false,
+  "slide": true
+ },
+ "fujifilm_xtra_400": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_2383": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_2393": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_ektachrome_100": {
+  "paper": false,
+  "slide": true
+ },
+ "kodak_ektacolor_edge": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_ektar_100": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_endura_premier": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_gold_200": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_kodachrome_64": {
+  "paper": false,
+  "slide": true
+ },
+ "kodak_portra_160": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_portra_400": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_portra_800": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_portra_800_push1": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_portra_800_push2": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_portra_endura": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_supra_endura": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_ultra_endura": {
+  "paper": true,
+  "slide": false
+ },
+ "kodak_ultramax_400": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_verita_200d": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_vision3_200t": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_vision3_250d": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_vision3_500t": {
+  "paper": false,
+  "slide": false
+ },
+ "kodak_vision3_50d": {
+  "paper": false,
+  "slide": false
+ }
+}

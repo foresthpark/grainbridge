@@ -1,0 +1,83 @@
+import Foundation
+import XCTest
+@testable import FilmBridge
+
+final class CaptureOneTests: XCTestCase {
+    /// get_context output recorded by the Phase 0f probe on the throwaway catalog.
+    private let catalogReport = """
+    app_version: Capture One Pro 16.9
+    document_name: c1-spike-catalog
+    document_kind: catalog
+    document_path: /Users/forestpark/Documents/
+    selected_count: 1
+    variant: DSCF8527 3_sf_kodak_kodachrome_64
+      image_path: /Volumes/Volume2/Photo Library/Oct 23 2026/DSCF8527 3_sf_kodak_kodachrome_64.tif
+      image_dimensions: 5151x7727
+      crop_size: 5152x7728
+      film_curve: Auto
+    """
+
+    func testParsesCatalogSelection() throws {
+        let selection = try CaptureOne.parseSelection(catalogReport)
+        XCTAssertEqual(selection.documentName, "c1-spike-catalog")
+        XCTAssertFalse(selection.isSession)
+        XCTAssertEqual(selection.imagePath.path, "/Volumes/Volume2/Photo Library/Oct 23 2026/DSCF8527 3_sf_kodak_kodachrome_64.tif")
+        XCTAssertEqual(selection.variantName, "DSCF8527 3_sf_kodak_kodachrome_64")
+        XCTAssertEqual(selection.cropFraction, 1, "one pixel over the image size is capped at 1")
+    }
+
+    func testParsesCroppedSessionSelection() throws {
+        let report = """
+        document_kind: session
+        captures_folder: /Users/me/c1-spike/Capture/
+        selected_count: 1
+        variant: IMG_1
+          image_path: /Users/me/c1-spike/Capture/IMG_1.CR3
+          image_dimensions: 6720x4480
+          crop_size: 3360x2240
+        """
+        let selection = try CaptureOne.parseSelection(report)
+        XCTAssertTrue(selection.isSession)
+        XCTAssertEqual(selection.capturesFolder?.path, "/Users/me/c1-spike/Capture")
+        XCTAssertEqual(selection.cropFraction, 0.5)
+    }
+
+    func testNeedsExactlyOneSelected() {
+        XCTAssertThrowsError(try CaptureOne.parseSelection("selected_count: 0\n"))
+        XCTAssertThrowsError(try CaptureOne.parseSelection("selected_count: 2\n"))
+    }
+
+    func testFreeNameNeverOverwrites() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("names-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        XCTAssertEqual(CaptureOne.freeName(in: folder, base: "a_sf_x").lastPathComponent, "a_sf_x.tif")
+        FileManager.default.createFile(atPath: folder.appendingPathComponent("a_sf_x.tif").path, contents: Data())
+        FileManager.default.createFile(atPath: folder.appendingPathComponent("a_sf_x_2.tif").path, contents: Data())
+        XCTAssertEqual(CaptureOne.freeName(in: folder, base: "a_sf_x").lastPathComponent, "a_sf_x_3.tif")
+    }
+
+    /// Against a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and FILMBRIDGE_APPLESCRIPT,
+    /// and only on the throwaway documents, because it exports and imports a file.
+    func testLiveExportAndPlace() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
+        let selection = try await CaptureOne.selection()
+        try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains(selection.documentName),
+                          "open a throwaway document, not \(selection.documentName)")
+        let folder = CaptureOne.newExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let started = ContinuousClock.now
+        let exported = try await CaptureOne.exportFull(to: folder)
+        print("LIVE export \(exported.lastPathComponent) in \(ContinuousClock.now - started)")
+        let size = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: exported.path)[.size] as? Int)
+        XCTAssertGreaterThan(size, 1_000_000)
+        let after = try await CaptureOne.selection()
+        XCTAssertEqual(after.imagePath, selection.imagePath, "the selection is restored after the clone is deleted")
+
+        let placed = try await CaptureOne.placeResult(exported, for: selection, film: "live_test")
+        print("LIVE placed at \(placed.path)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: placed.path))
+        XCTAssertNotEqual(placed, selection.imagePath)
+    }
+}
