@@ -1,0 +1,15 @@
+{
+ "request": {
+  "id": 9,
+  "command": "save",
+  "render_id": 8,
+  "output": "/private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/saved.tif"
+ },
+ "reply": {
+  "id": 9,
+  "result": {
+   "saved": "/private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/saved.tif"
+  }
+ },
+ "elapsed_ms": 18
+}

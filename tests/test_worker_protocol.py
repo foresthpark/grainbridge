@@ -108,6 +108,11 @@ def test_preview_and_full_render(worker):
     assert spec.get_string_attribute("Compression") == "none"
     assert spec.getattribute("ICCProfile") is not None
 
+    original_path = str(folder / "original.png")
+    original = client.call("render", image=opened["image"], look=look, mode="original", out_path=original_path)
+    assert original["ok"], original
+    assert oiio.ImageInput.open(original_path).spec().format == oiio.TypeDesc("uint8")
+
     # Upstream writes warnings to stdout; they must land in the log, never on the socket.
     assert client.call("hello")["ok"]
 
@@ -139,3 +144,31 @@ def test_worker_exits_after_idle_timeout(tmp_path_factory):
                                 "--log", str(tmp_path / "i.log"), "--idle-minutes", str(idle_minutes)])
     assert process.wait(timeout=STARTUP_TIMEOUT_SECONDS) == 0
     assert not (tmp_path / "i.sock").exists()
+
+
+def test_cinema_negative_prints_on_cinema_print_stock(worker):
+    client, folder, _ = worker
+    source = folder / "source4.tif"
+    write_test_tiff(source)
+    image = client.call("open_image", path=str(source))["image"]
+    look = {"film": "kodak_vision3_250d"}  # default paper is Kodak 2383
+    reply = client.call("render", image=image, look=look, mode="preview", out_path=str(folder / "cine.png"))
+    assert reply["ok"], reply
+    assert client.call("list_profiles")["profiles"][0]["stage"] in ("filming", "printing")
+
+
+def test_metering_changes_exposure_and_unknown_metering_is_rejected(worker):
+    client, folder, _ = worker
+    source = folder / "source5.tif"
+    write_test_tiff(source)
+    image = client.call("open_image", path=str(source))["image"]
+    outputs = {}
+    for metering in ("subject", "highlights"):
+        path = str(folder / f"metering_{metering}.png")
+        reply = client.call("render", image=image, look={"film": "kodak_portra_400", "metering": metering}, mode="preview", out_path=path)
+        assert reply["ok"], reply
+        spec = oiio.ImageInput.open(path)
+        outputs[metering] = np.asarray(spec.read_image("uint8")).mean()
+    assert outputs["highlights"] < outputs["subject"]
+    bad = client.call("render", image=image, look={"film": "kodak_portra_400", "metering": "loud"}, mode="preview", out_path=str(folder / "x.png"))
+    assert bad["ok"] is False and bad["error"]["code"] == "invalid_request"

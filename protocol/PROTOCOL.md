@@ -29,13 +29,13 @@ Error codes: `bad_request` (not valid JSON or no id), `protocol_mismatch` (wrong
 
 `open_image` reads a Capture One export (16-bit TIFF, ProPhoto, gamma 1.8 encoded, Linear Response curve) and measures the exposure once. That `locked_ev` is used by every render of the image.
 
-`render` modes: `preview` writes an 8-bit sRGB PNG (optionally downscaled to `long_edge`); `full` writes an uncompressed 16-bit ProPhoto TIFF with ICC and the source's metadata. `crop_fraction` is the exported crop's long edge divided by the uncropped long edge (default 1.0).
+`render` modes: `original` writes the unprocessed image as an 8-bit sRGB PNG with the locked exposure applied (for before/after; `look` is ignored but must be present); `preview` writes an 8-bit sRGB PNG (optionally downscaled to `long_edge`); `full` writes an uncompressed 16-bit ProPhoto TIFF with ICC and the source's metadata. `crop_fraction` is the exported crop's long edge divided by the uncropped long edge (default 1.0).
 
 ## Look
 
 ```json
 {"schema": 1, "film": "kodak_portra_400", "paper": "kodak_portra_endura",
- "format_long_edge_mm": 36, "exposure_ev": 0.0, "grain_active": true}
+ "format_long_edge_mm": 36, "exposure_ev": 0.0, "grain_active": true, "metering": "subject"}
 ```
 
-Only `film` is required. `paper` defaults to the film's `target_print` and is ignored for slide film. `exposure_ev` is a brightness offset in the range -5 to 5 on top of the locked EV. `format_long_edge_mm` is the film's long edge (135 = 36, 645 = 56, 6x6 = 56, 6x7 = 70). Anything outside the allowlist is rejected with `invalid_request`.
+Only `film` is required. `paper` defaults to the film's `target_print` and is ignored for slide film. `exposure_ev` is a brightness offset in the range -5 to 5 on top of the locked EV. `format_long_edge_mm` is the film's long edge (135 = 36, 645 = 56, 6x6 = 56, 6x7 = 70). `metering` picks how the starting exposure is measured: `subject` (centre weighted, upstream's default), `balanced` (average) or `highlights` (protects bright areas, darker overall). Each is measured once per image and cached. The `original` render mode uses the look's `metering` too. Anything outside the allowlist is rejected with `invalid_request`.

@@ -57,3 +57,11 @@ coverage/
 # Temp
 tmp/
 *.tmp
+
+# Upstream source archive for the parity reference (42 MB)
+reference/upstream-*.tar.gz
+reference/.venv/
+
+# Native app
+mac/.build/
+mac/build/

@@ -9,10 +9,11 @@ from sfworker.imageio import (
     downscale_to_long_edge,
     load_rgb_image,
     peak_rss_mb,
+    prophoto_to_srgb,
     write_preview_png,
     write_result_tiff,
 )
-from sfworker.looks import look_to_params, validate_look
+from sfworker.looks import DEFAULT_METERING, METERING_METHODS, look_to_params, validate_look, validate_metering
 
 AUTO_EXPOSURE_MEASURE_LONG_EDGE = 256
 PREVIEW_OUTPUT_SPACE = "sRGB"
@@ -24,9 +25,16 @@ class OpenImage:
         self.path = path
         self.pixels = pixels
         self.input_is_linear = input_is_linear
-        small = downscale_to_long_edge(pixels, AUTO_EXPOSURE_MEASURE_LONG_EDGE)
-        # Measured once and then locked, so every render of this image uses the same EV.
-        self.locked_ev = float(measure_autoexposure_ev(small, "ProPhoto RGB", not input_is_linear))
+        self._measure_copy = downscale_to_long_edge(pixels, AUTO_EXPOSURE_MEASURE_LONG_EDGE)
+        self._locked_ev_by_metering = {}
+        self.locked_ev = self.locked_ev_for(DEFAULT_METERING)
+
+    def locked_ev_for(self, metering):
+        """Measured once per metering method and then locked, so every render of this image uses the same EV."""
+        if metering not in self._locked_ev_by_metering:
+            self._locked_ev_by_metering[metering] = float(measure_autoexposure_ev(
+                self._measure_copy, "ProPhoto RGB", not self.input_is_linear, METERING_METHODS[metering]))
+        return self._locked_ev_by_metering[metering]
 
 
 class Engine:
@@ -48,15 +56,23 @@ class Engine:
         self._images.pop(image_id, None)
 
     def render(self, image_id, look, mode, out_path, long_edge=None, crop_fraction=1.0):
-        """mode "preview": 8-bit sRGB PNG, optionally downscaled. mode "full": 16-bit ProPhoto TIFF."""
+        """mode "preview": 8-bit sRGB PNG, optionally downscaled. mode "full": 16-bit ProPhoto TIFF.
+        mode "original": the unprocessed image as an sRGB PNG with the locked exposure, for before/after."""
         image = self._images.get(image_id)
         if image is None:
             raise KeyError(f"Unknown image {image_id}")
+        if mode == "original":
+            pixels = downscale_to_long_edge(image.pixels, long_edge) if long_edge else image.pixels
+            locked_ev = image.locked_ev_for(validate_metering(look))
+            write_preview_png(out_path, prophoto_to_srgb(pixels, image.input_is_linear, locked_ev))
+            return {"output": out_path}
+        if mode not in ("preview", "full"):
+            raise ValueError(f"Unknown render mode: {mode}")
         look = validate_look(look)
         output_space = PREVIEW_OUTPUT_SPACE if mode == "preview" else RESULT_OUTPUT_SPACE
         params = look_to_params(
             look,
-            locked_ev=image.locked_ev,
+            locked_ev=image.locked_ev_for(look["metering"]),
             crop_fraction=crop_fraction,
             input_is_linear=image.input_is_linear,
             output_space=output_space,

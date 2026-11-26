@@ -1,0 +1,28 @@
+{
+ "request": {
+  "id": 6,
+  "command": "original",
+  "input": "/Users/forestpark/Library/Caches/studio.doubletree.filmbridge/exports/1794553574317/Canon-eos-r-raw-00004.tif",
+  "params": "<full RuntimeParams>",
+  "limit_preview": true,
+  "preview_path": "/private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/original.rgba"
+ },
+ "reply": {
+  "id": 6,
+  "result": {
+   "display_color_space": "sRGB",
+   "height": 1333,
+   "input_colour": {
+    "automatic": "ProPhoto RGB (embedded profile)",
+    "encoding": "ProPhoto RGB",
+    "linear_srgb": true,
+    "scene_referred": false,
+    "source": "embedded_profile",
+    "summary": "ProPhoto RGB (embedded profile)",
+    "warning": null
+   },
+   "width": 2000
+  }
+ },
+ "elapsed_ms": 35
+}

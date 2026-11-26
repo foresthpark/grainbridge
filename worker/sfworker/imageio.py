@@ -4,6 +4,7 @@ import resource
 import sys
 from importlib import resources
 
+import colour
 import numpy as np
 import OpenImageIO as oiio
 from skimage.transform import resize
@@ -47,6 +48,14 @@ def downscale_to_long_edge(image, long_edge):
         return image
     size = (round(image.shape[0] * scale), round(image.shape[1] * scale))
     return resize(image, size, anti_aliasing=True)
+
+
+def prophoto_to_srgb(pixels, input_is_linear, exposure_ev):
+    """Display version of the unprocessed image, for before/after. Applies the locked exposure."""
+    return np.clip(colour.RGB_to_RGB(
+        pixels * 2.0 ** exposure_ev, "ProPhoto RGB", "sRGB",
+        apply_cctf_decoding=not input_is_linear, apply_cctf_encoding=True,
+    ), 0, 1)
 
 
 def write_preview_png(path, image):

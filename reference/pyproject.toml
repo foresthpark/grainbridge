@@ -1,0 +1,52 @@
+[project]
+name = "spektrafilm-reference"
+version = "0.0.0"
+description = "Upstream Python spektrafilm, used only as the parity reference for the GPU engine"
+requires-python = ">=3.13"
+license = { text = "GPL-3.0-only" }
+dependencies = [
+    "spektrafilm",
+    "numpy",
+    "scipy",
+    "colour-science",
+    "scikit-image",
+    "opt-einsum",
+    "numba",
+    "OpenImageIO",
+    "pyfftw",
+    "exiv2",
+    # Imported at module load by spektrafilm.
+    "matplotlib",
+    "rawpy",
+    "lensfunpy",
+    "tifffile",
+    "pytest",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# Upstream `experimental`, the version the Negs engine tracks (HANDOFF Decision log, 2026-11-25).
+# `experimental` is a development branch; reference/upstream-28bf883.tar.gz keeps the tree if the SHA disappears.
+spektrafilm = { git = "https://github.com/andreavolpato/spektrafilm", rev = "28bf883" }
+
+# Declare spektrafilm's metadata ourselves so uv skips its GUI and LUT creator dependencies.
+# Keep the ranges in sync with upstream's pyproject.toml at the pinned SHA.
+[[tool.uv.dependency-metadata]]
+name = "spektrafilm"
+version = "0.3.4"
+requires-dist = [
+    "numpy~=2.4",
+    "scipy~=1.17",
+    "colour-science~=0.4.6",
+    "scikit-image~=0.26",
+    "opt-einsum~=3.4.0",
+    "numba~=0.64",
+    "OpenImageIO~=3.1.11",
+    "pyfftw~=0.15.0",
+    "exiv2~=0.18.1",
+    "matplotlib~=3.10",
+    "rawpy~=0.26.1",
+    "lensfunpy~=1.18.0",
+]

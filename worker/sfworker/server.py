@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import traceback
 
 from spektrafilm.profiles.io import list_profiles, load_profile
 
@@ -64,8 +65,10 @@ class Server:
                 result = await asyncio.to_thread(self._dispatch, request)
             return {"v": PROTOCOL_VERSION, "id": request_id, "ok": True, **result}
         except (InvalidLook, UnsupportedImage, KeyError, ValueError) as error:
+            traceback.print_exc()  # lands in the worker log
             return _error(request_id, "invalid_request", str(error))
         except Exception as error:  # report anything else instead of killing the worker
+            traceback.print_exc()
             return _error(request_id, "render_failed", f"{type(error).__name__}: {error}")
 
     def _dispatch(self, request):
@@ -103,7 +106,7 @@ class Server:
 def _profile_summary(slug):
     info = load_profile(slug).info
     return {
-        "slug": slug, "name": info.name, "type": info.type, "support": info.support,
+        "slug": slug, "name": info.name, "type": info.type, "support": info.support, "stage": info.stage,
         "use": info.use, "target_print": info.target_print,
     }
 

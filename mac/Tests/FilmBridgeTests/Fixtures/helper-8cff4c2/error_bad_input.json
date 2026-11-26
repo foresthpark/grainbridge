@@ -1,0 +1,17 @@
+{
+ "request": {
+  "id": 11,
+  "command": "render",
+  "input": "/private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/does-not-exist.tif",
+  "film": "kodak_portra_400",
+  "paper": "kodak_portra_endura",
+  "params": "<full RuntimeParams>",
+  "limit_preview": true,
+  "preview_path": "/private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/preview.rgba"
+ },
+ "reply": {
+  "error": "opening image: /private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/does-not-exist.tif: No such file or directory (os error 2)",
+  "id": 11
+ },
+ "elapsed_ms": 1
+}

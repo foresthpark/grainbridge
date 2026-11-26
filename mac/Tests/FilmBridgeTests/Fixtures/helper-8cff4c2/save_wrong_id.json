@@ -1,0 +1,13 @@
+{
+ "request": {
+  "id": 10,
+  "command": "save",
+  "render_id": 999999,
+  "output": "/private/tmp/claude-501/-Users-forestpark-coding-capture-one-spektrafilm-c1-plugin/943a7f7d-41f2-4191-9d59-84f6a894eacc/scratchpad/phase0a/wrong.tif"
+ },
+ "reply": {
+  "error": "The preview changed; wait for the current render and try again",
+  "id": 10
+ },
+ "elapsed_ms": 0
+}

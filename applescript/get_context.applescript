@@ -10,6 +10,9 @@ tell application "Capture One"
 	on error
 		set report to report & "document_path: (unavailable)" & linefeed
 	end try
+	try
+		set report to report & "captures_folder: " & (POSIX path of (captures of doc as alias)) & linefeed
+	end try
 	set selectedVariants to selected variants
 	set report to report & "selected_count: " & (count of selectedVariants) & linefeed
 	repeat with v in selectedVariants

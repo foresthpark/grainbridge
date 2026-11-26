@@ -1,0 +1,4 @@
+[submodule "vendor/negs"]
+	path = vendor/negs
+	url = https://github.com/noahhaasis/negs.git
+	shallow = true

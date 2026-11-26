@@ -7,10 +7,21 @@ LOOK_SCHEMA = 1
 EXPOSURE_RANGE_EV = (-5.0, 5.0)
 FORMAT_RANGE_MM = (10.0, 200.0)
 DEFAULT_FORMAT_LONG_EDGE_MM = 36.0  # 135 film
+# How the starting exposure is metered (upstream's auto_exposure_method). "highlights" protects bright areas
+# and makes the rest of the image darker.
+METERING_METHODS = {"subject": "center_weighted", "balanced": "average", "highlights": "highlight_weighted"}
+DEFAULT_METERING = "subject"
 
 
 class InvalidLook(ValueError):
     pass
+
+
+def validate_metering(look):
+    metering = look.get("metering", DEFAULT_METERING)
+    if metering not in METERING_METHODS:
+        raise InvalidLook(f"Unknown metering: {metering}")
+    return metering
 
 
 def validate_look(look):
@@ -22,12 +33,13 @@ def validate_look(look):
     if film not in known:
         raise InvalidLook(f"Unknown film: {film}")
     profile = load_profile(film)
-    if profile.info.support != "film":
+    if profile.info.stage != "filming":
         raise InvalidLook(f"{film} is not a film stock")
 
     is_slide = profile.info.type == "positive"
     paper = None if is_slide else look.get("paper", profile.info.target_print)
-    if paper is not None and (paper not in known or load_profile(paper).info.support != "paper"):
+    # Print papers and cine print stocks (Kodak 2383, 2393) both have stage "printing".
+    if paper is not None and (paper not in known or load_profile(paper).info.stage != "printing"):
         raise InvalidLook(f"Unknown paper: {paper}")
 
     format_mm = float(look.get("format_long_edge_mm", DEFAULT_FORMAT_LONG_EDGE_MM))
@@ -44,6 +56,7 @@ def validate_look(look):
         "format_long_edge_mm": format_mm,
         "exposure_ev": exposure_ev,
         "grain_active": bool(look.get("grain_active", True)),
+        "metering": validate_metering(look),
     }
 
 
