@@ -1,4 +1,4 @@
-// Port of app/src/App.tsx: the window layout, the toolbar with Open and Apply, and the compare key.
+// Port of app/src/App.tsx: the window layout, the toolbar with Open and Apply, and the compare key. The originals are in commit ebfb0c9.
 import AppKit
 import SwiftUI
 

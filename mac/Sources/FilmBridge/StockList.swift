@@ -1,4 +1,4 @@
-// Port of app/src/StockList.tsx.
+// Port of app/src/StockList.tsx. The originals are in commit ebfb0c9.
 import SwiftUI
 
 struct StockList: View {

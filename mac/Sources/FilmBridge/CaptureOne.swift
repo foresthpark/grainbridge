@@ -1,4 +1,4 @@
-// Port of app/src-tauri/src/c1.rs. Runs the scripts in applescript/ through osascript.
+// Port of app/src-tauri/src/c1.rs. Runs the scripts in applescript/ through osascript. The originals are in commit ebfb0c9.
 import AppKit
 import Foundation
 

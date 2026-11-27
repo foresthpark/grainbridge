@@ -1,4 +1,4 @@
-// Port of app/src/Preview.tsx, SlideComparison.tsx and ViewModeSwitch.tsx.
+// Port of app/src/Preview.tsx, SlideComparison.tsx and ViewModeSwitch.tsx. The originals are in commit ebfb0c9.
 import SwiftUI
 
 struct PreviewCanvas: View {

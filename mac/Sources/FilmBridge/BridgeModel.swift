@@ -1,4 +1,4 @@
-// The open, preview and apply flows, ported from app/src-tauri/src/lib.rs and app/src/App.tsx.
+// The open, preview and apply flows, ported from app/src-tauri/src/lib.rs and app/src/App.tsx. The originals are in commit ebfb0c9.
 import CoreGraphics
 import CoreImage
 import Foundation

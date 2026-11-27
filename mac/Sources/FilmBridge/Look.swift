@@ -1,4 +1,4 @@
-// Port of worker/sfworker/looks.py, moved to the Negs helper's params (Phase 0, 2026-11-25).
+// Port of worker/sfworker/looks.py, moved to the Negs helper's params (Phase 0, 2026-11-25). The originals are in commit ebfb0c9.
 import Foundation
 
 /// How the starting exposure is metered (upstream's `auto_exposure_method`).

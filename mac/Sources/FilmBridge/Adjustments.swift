@@ -1,4 +1,4 @@
-// Port of app/src/Adjustments.tsx.
+// Port of app/src/Adjustments.tsx. The originals are in commit ebfb0c9.
 import SwiftUI
 
 struct Adjustments: View {
