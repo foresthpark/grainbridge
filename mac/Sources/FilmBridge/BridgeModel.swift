@@ -35,12 +35,23 @@ final class BridgeModel {
     /// Capture One is importing an applied result. Previews keep working; Open and Apply wait for it.
     private(set) var isPlacing = false
     private(set) var status: String?
-    private(set) var errorMessage: String?
+    var errorMessage: String?
     private(set) var backend: String?
+    /// The grain loupe, when shown (Loupe.swift).
+    var loupe: Loupe?
+    /// The export decoded once for cutting loupe crops. Freed when another image opens.
+    var exportPixels: CGImage?
 
-    private var engine: EngineClient?
-    private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("film-bridge-\(UUID().uuidString)")
+    /// Where the last look is kept between launches.
+    private let defaults: UserDefaults
+
+    private(set) var engine: EngineClient?
+    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("film-bridge-\(UUID().uuidString)")
     private var frameCounter = 0
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     var originalEV: Double { image.flatMap { $0.lockedEV[look.metering] } ?? 0 }
 
@@ -51,7 +62,9 @@ final class BridgeModel {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
             let engine = EngineClient(paths: try EnginePaths.locate())
             self.engine = engine
-            catalog = Catalog(try await engine.catalog())
+            let catalog = Catalog(try await engine.catalog())
+            self.catalog = catalog
+            if let saved = Look.saved(from: defaults), let valid = try? saved.validated(in: catalog) { look = valid }
         } catch { errorMessage = error.localizedDescription }
     }
 
@@ -73,6 +86,8 @@ final class BridgeModel {
             let selection = try await CaptureOne.selection()
             if let previous = image { try? FileManager.default.removeItem(at: previous.export.deletingLastPathComponent()) }
             image = nil
+            hideLoupe()
+            exportPixels = nil
             let export = try await CaptureOne.exportFull(to: CaptureOne.newExportFolder())
             try await open(export: export, selection: selection)
             status = "Edits made in Capture One after opening need Open again"
@@ -104,11 +119,11 @@ final class BridgeModel {
 
     /// Call after any change to `look`. `isDragging` renders a smaller frame; call again with false when it settles.
     func lookChanged(isDragging: Bool = false) async {
-        guard image != nil, let catalog else { return }
-        do {
-            look = try look.validated(in: catalog)
-            try await lockExposure()
-        } catch { errorMessage = error.localizedDescription; return }
+        guard let catalog else { return }
+        do { look = try look.validated(in: catalog) } catch { errorMessage = error.localizedDescription; return }
+        look.save(to: defaults)
+        guard image != nil else { return }
+        do { try await lockExposure() } catch { errorMessage = error.localizedDescription; return }
         await renderPreview(isDragging: isDragging)
     }
 
@@ -179,6 +194,7 @@ final class BridgeModel {
             preview = try loadFrame(reply, path: command["preview_path"]!.string)
             backend = reply["backend"].string
         } catch { errorMessage = error.localizedDescription }
+        await renderLoupe()
     }
 
     /// The full-resolution render behind Apply. It must use the same locked EV as the preview.
@@ -189,16 +205,19 @@ final class BridgeModel {
         return command
     }
 
-    /// Previews and Apply always render at the image's locked EV for the look's metering.
-    private func renderCommand(look: Look, image: OpenImage, outputSpace: String) -> [String: JSONValue] {
-        let overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: image.selection.cropFraction, outputSpace: outputSpace)
-        return ["command": .string("render"), "input": .string(image.export.path), "film": .string(look.film),
+    /// Previews, loupe crops and Apply always render at the image's locked EV for the look's metering.
+    /// A loupe crop scales the film format by its share of the frame, so grain keeps its size.
+    func renderCommand(look: Look, image: OpenImage, outputSpace: String, loupe: Loupe? = nil) -> [String: JSONValue] {
+        let cropFraction = image.selection.cropFraction * (loupe?.fraction ?? 1)
+        let overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace)
+        let input = loupe?.input ?? image.export
+        return ["command": .string("render"), "input": .string(input.path), "film": .string(look.film),
                 "paper": .string(look.helperPaper(in: catalog!)),
                 "params": Look.params(defaults: catalog!.defaults, overrides: overrides),
                 "limit_preview": .bool(true), "preview_path": .string(nextFramePath())]
     }
 
-    private func originalCommand(export: URL) -> [String: JSONValue] {
+    func originalCommand(export: URL) -> [String: JSONValue] {
         let overrides = look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
         return ["command": .string("original"), "input": .string(export.path),
                 "params": Look.params(defaults: catalog!.defaults, overrides: overrides),
@@ -206,40 +225,16 @@ final class BridgeModel {
     }
 
     /// A new file per frame, so a queued render never overwrites one still being read.
-    private func nextFramePath() -> String {
+    func nextFramePath() -> String {
         frameCounter += 1
         return scratch.appendingPathComponent("frame-\(frameCounter).rgba").path
     }
 
     private var lastFramePath: String { scratch.appendingPathComponent("frame-\(frameCounter).rgba").path }
 
-    private func loadFrame(_ reply: JSONValue, path: String? = nil) throws -> CGImage {
+    func loadFrame(_ reply: JSONValue, path: String? = nil) throws -> CGImage {
         let path = path ?? lastFramePath
         defer { try? FileManager.default.removeItem(atPath: path) }
         return try Frame.image(rgba: Data(contentsOf: URL(fileURLWithPath: path)), width: reply["width"].int, height: reply["height"].int)
-    }
-}
-
-/// The helper's preview buffers: raw 8-bit RGBA in sRGB, no header (Phase 0a).
-enum Frame {
-    static func image(rgba: Data, width: Int, height: Int) throws -> CGImage {
-        guard width > 0, height > 0, rgba.count == width * height * 4,
-              let provider = CGDataProvider(data: rgba as CFData),
-              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        else { throw EngineError(message: "The image engine returned a frame of the wrong size") }
-        return image
-    }
-
-    private static let context = CIContext()
-
-    /// Brightens by `ev` stops in linear light (Core Image works linear), as Python's prophoto_to_srgb did.
-    static func exposed(_ image: CGImage, ev: Double) -> CGImage {
-        guard ev != 0 else { return image }
-        let adjusted = CIImage(cgImage: image).applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: ev])
-        return context.createCGImage(adjusted, from: adjusted.extent, format: .RGBA8,
-                                     colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) ?? image
     }
 }

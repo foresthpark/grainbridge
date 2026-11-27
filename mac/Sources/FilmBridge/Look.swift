@@ -104,3 +104,20 @@ struct Look: Codable, Equatable {
         ]
     }
 }
+
+extension Look {
+    private static let defaultsKey = "look"
+
+    /// Keeps the film, paper, format, metering and grain, so the next launch starts where this one ended.
+    /// Exposure belongs to one image, so it is not kept.
+    func save(to defaults: UserDefaults = .standard) {
+        var kept = self
+        kept.exposureEV = 0
+        if let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: Self.defaultsKey) }
+    }
+
+    /// The last saved look, or nil when there is none or it no longer decodes.
+    static func saved(from defaults: UserDefaults = .standard) -> Look? {
+        defaults.data(forKey: defaultsKey).flatMap { try? JSONDecoder().decode(Look.self, from: $0) }
+    }
+}

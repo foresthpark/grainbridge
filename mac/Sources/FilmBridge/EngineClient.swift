@@ -47,7 +47,8 @@ final class EngineClient: @unchecked Sendable {
     private var log: FileHandle?
     private var pending = Data()
     private var sequence = 0
-    private var latestPreview = 0
+    /// The newest ticket per slot. Previews and loupe crops replace only their own kind.
+    private var latestTickets: [String: Int] = [:]
 
     init(paths: EnginePaths, logURL: URL = FileManager.default.temporaryDirectory.appendingPathComponent("film-bridge-engine.log")) {
         self.paths = paths
@@ -68,12 +69,12 @@ final class EngineClient: @unchecked Sendable {
         try await onQueue { try self.exchange(command) }
     }
 
-    /// A preview render that a newer `latestRequest` call replaces while it waits in line.
+    /// A render that a newer `latestRequest` call in the same slot replaces while it waits in line.
     /// Returns nil when replaced, so a slider drag renders only the newest position.
-    func latestRequest(_ command: [String: JSONValue]) async throws -> (id: Int, result: JSONValue)? {
-        let ticket = lock.withLock { latestPreview += 1; return latestPreview }
+    func latestRequest(_ command: [String: JSONValue], slot: String = "preview") async throws -> (id: Int, result: JSONValue)? {
+        let ticket = lock.withLock { latestTickets[slot, default: 0] += 1; return latestTickets[slot]! }
         return try await onQueue {
-            guard self.lock.withLock({ ticket == self.latestPreview }) else { return nil }
+            guard self.lock.withLock({ ticket == self.latestTickets[slot] }) else { return nil }
             return try self.exchange(command)
         }
     }

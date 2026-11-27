@@ -22,3 +22,11 @@ app:
 
 test-mac:
     cd mac && swift test
+
+# Native engine against upstream Python at the pinned SHA (about 10 min; needs test_raws/).
+test-parity:
+    uv run --project reference pytest reference/test_parity.py -q
+
+# Guide to every stock the pinned engine ships: what defines it, its numbers and a sample render.
+stock-guide:
+    uv run --project reference python reference/stock_guide.py

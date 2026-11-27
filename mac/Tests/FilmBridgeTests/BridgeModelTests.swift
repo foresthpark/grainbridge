@@ -8,12 +8,15 @@ import XCTest
 final class BridgeModelTests: XCTestCase {
     private let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
     private var directory: URL!
+    /// A fresh store per test, so a look saved by one run never leaks into the next.
+    private var defaults: UserDefaults!
 
     override func setUpWithError() throws {
         let helper = repo.appendingPathComponent("vendor/negs/target/release/spektrafilm-native")
         try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: helper.path), "helper not built")
         setenv("FILMBRIDGE_HELPER", helper.path, 1)
         setenv("FILMBRIDGE_DATA", repo.appendingPathComponent("vendor/negs/data").path, 1)
+        defaults = UserDefaults(suiteName: "film-bridge-tests-\(UUID().uuidString)")
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("model-tests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
@@ -36,7 +39,7 @@ final class BridgeModelTests: XCTestCase {
     }
 
     func testStocksAreGroupedNegativeSlideCinema() async throws {
-        let model = BridgeModel()
+        let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
         let catalog = try XCTUnwrap(model.catalog)
@@ -51,7 +54,7 @@ final class BridgeModelTests: XCTestCase {
 
     /// Open, preview and metering change against the real helper, without Capture One.
     func testOpenLocksEngineEVAndRendersPreview() async throws {
-        let model = BridgeModel()
+        let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
         XCTAssertNil(model.errorMessage)
@@ -88,6 +91,27 @@ final class BridgeModelTests: XCTestCase {
         await model.lookChanged(isDragging: true)
         XCTAssertNil(model.look.paper, "slides drop the paper")
         XCTAssertEqual(model.preview?.width, Int(BridgeModel.dragLongEdge))
+
+        // The loupe stays inside the frame, renders at 100% and keeps the grain size of the full frame.
+        await model.showLoupe(at: CGPoint(x: 0.99, y: 0.99))
+        XCTAssertNil(model.errorMessage)
+        let loupe = try XCTUnwrap(model.loupe)
+        XCTAssertEqual(loupe.rect, CGRect(x: 3000 - Loupe.side, y: 2000 - Loupe.side, width: Loupe.side, height: Loupe.side))
+        XCTAssertEqual(loupe.film?.width, Loupe.side)
+        XCTAssertEqual(loupe.original?.width, Loupe.side)
+        let loupeCommand = model.renderCommand(look: model.look, image: image, outputSpace: "sRGB", loupe: loupe)
+        XCTAssertEqual(loupeCommand["params"]?["camera.film_format_mm"].double ?? .nan, 36 * Double(Loupe.side) / 3000, accuracy: 1e-9)
+        model.hideLoupe()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: loupe.input.path), "the crop is deleted with the loupe")
+
+        // The look outlives the app, without the per-image exposure.
+        model.look.exposureEV = 0.7
+        await model.lookChanged()
+        let restarted = BridgeModel(defaults: defaults)
+        await restarted.start()
+        defer { restarted.stop() }
+        XCTAssertEqual(restarted.look.film, "kodak_kodachrome_64")
+        XCTAssertEqual(restarted.look.exposureEV, 0)
     }
 
     /// Open and Apply through a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and
@@ -96,7 +120,7 @@ final class BridgeModelTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
         let selection = try await CaptureOne.selection()
         try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains(selection.documentName), "open a throwaway document")
-        let model = BridgeModel()
+        let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
 

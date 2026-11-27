@@ -25,6 +25,7 @@ struct PreviewCanvas: View {
     @State private var dividerFraction = 0.5
     /// The original with the locked EV applied, remade only when the original or the metering changes.
     @State private var shownOriginal: CGImage?
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         if let image = model.image, let original = shownOriginal ?? model.original {
@@ -32,6 +33,7 @@ struct PreviewCanvas: View {
                 controls
                 pictures(original: original, aspect: CGFloat(image.width) / CGFloat(image.height))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .bottomTrailing) { loupePanel }
             }
             .padding(12)
             .task(id: OriginalKey(image: model.original.map(ObjectIdentifier.init), ev: model.originalEV)) {
@@ -62,6 +64,13 @@ struct PreviewCanvas: View {
                     .onEnded { _ in isComparing = false })
                 .opacity(mode == .result && model.preview != nil ? 1 : 0.4)
                 .disabled(mode != .result || model.preview == nil)
+
+            Toggle(isOn: Binding(get: { model.loupe != nil }, set: { show in
+                if show { Task { await model.showLoupe(at: CGPoint(x: 0.5, y: 0.5)) } } else { model.hideLoupe() }
+            })) { Label("Grain loupe", systemImage: "plus.magnifyingglass") }
+                .toggleStyle(.button)
+                .help("Shows a 100% crop. Click the photo to move it.")
+                .disabled(model.preview == nil)
 
             Spacer()
             if model.isRendering {
@@ -96,6 +105,44 @@ struct PreviewCanvas: View {
             .resizable()
             .aspectRatio(contentMode: .fit)
             .overlay(alignment: .topLeading) { badge(label) }
+            .overlay { loupeTarget }
+    }
+
+    /// Marks the loupe's crop on the photo; a click moves the loupe there.
+    @ViewBuilder
+    private var loupeTarget: some View {
+        if let loupe = model.loupe, let image = model.image {
+            GeometryReader { geometry in
+                let scale = geometry.size.width / CGFloat(image.width)
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { location in
+                        let center = CGPoint(x: location.x / geometry.size.width, y: location.y / geometry.size.height)
+                        Task { await model.showLoupe(at: center) }
+                    }
+                Rectangle()
+                    .stroke(.white, lineWidth: 1)
+                    .shadow(radius: 1)
+                    .frame(width: loupe.rect.width * scale, height: loupe.rect.height * scale)
+                    .offset(x: loupe.rect.minX * scale, y: loupe.rect.minY * scale)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// The crop at 100%: one image pixel per screen pixel. Hold to compare shows its original.
+    @ViewBuilder
+    private var loupePanel: some View {
+        if let loupe = model.loupe, let film = loupe.film {
+            let original = loupe.original.map { Frame.exposed($0, ev: model.originalEV) }
+            let showsOriginal = isComparing && original != nil
+            Image(decorative: showsOriginal ? original! : film, scale: displayScale)
+                .overlay(alignment: .topLeading) { badge(showsOriginal ? "Original 100%" : "Film 100%") }
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .shadow(radius: 6)
+                .padding(12)
+                .allowsHitTesting(false)
+        }
     }
 
     /// Original left of the divider, film right. Drag anywhere on the image to move it.
