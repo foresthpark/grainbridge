@@ -3,13 +3,14 @@ import SwiftUI
 
 struct PreviewCanvas: View {
     enum Mode: String, CaseIterable {
-        case result = "Result only", slide = "Slide to compare", sideBySide = "Side by side"
+        case result = "Result only", slide = "Slide to compare", sideBySide = "Side by side", grid = "Compare grid"
 
         var symbol: String {
             switch self {
             case .result: "rectangle"
             case .slide: "rectangle.split.2x1.slash"
             case .sideBySide: "rectangle.split.2x1"
+            case .grid: "square.grid.2x2"
             }
         }
     }
@@ -65,6 +66,20 @@ struct PreviewCanvas: View {
                 .opacity(mode == .result && model.preview != nil ? 1 : 0.4)
                 .disabled(mode != .result || model.preview == nil)
 
+            if mode == .result {
+                Picker("Zoom", selection: Binding(get: { model.zoom }, set: { level in Task { await model.setZoom(level) } })) {
+                    ForEach(BridgeModel.zoomLevels, id: \.self) { Text($0 == 1 ? "Fit" : "\(Int($0))×").tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("Zoom renders a larger preview, so detail is real, not enlarged")
+            }
+
+            Button { Task { await model.addSnapshot() } } label: { Label("Pin look", systemImage: "pin") }
+                .help("Adds the current look to the compare grid for this image")
+                .disabled(!model.canAddSnapshot)
+
             Toggle(isOn: Binding(get: { model.loupe != nil }, set: { show in
                 if show { Task { await model.showLoupe(at: CGPoint(x: 0.5, y: 0.5)) } } else { model.hideLoupe() }
             })) { Label("Grain loupe", systemImage: "plus.magnifyingglass") }
@@ -85,7 +100,7 @@ struct PreviewCanvas: View {
         if let preview = model.preview {
             switch mode {
             case .result:
-                picture(isComparing ? original : preview, label: isComparing ? "Original" : "Film")
+                zoomed(picture(isComparing ? original : preview, label: isComparing ? "Original" : "Film"), aspect: aspect)
             case .sideBySide:
                 HStack(spacing: 8) {
                     picture(original, label: "Original")
@@ -93,6 +108,8 @@ struct PreviewCanvas: View {
                 }
             case .slide:
                 slide(original: original, preview: preview, aspect: aspect)
+            case .grid:
+                ScrollView { CompareGrid(model: model, preview: preview) }
             }
         } else {
             // Until the first film render arrives there is nothing to compare against.
@@ -106,6 +123,22 @@ struct PreviewCanvas: View {
             .aspectRatio(contentMode: .fit)
             .overlay(alignment: .topLeading) { badge(label) }
             .overlay { loupeTarget }
+    }
+
+    /// Fit, or the photo at `model.zoom` times its fitted size inside a scroll view.
+    @ViewBuilder
+    private func zoomed(_ content: some View, aspect: CGFloat) -> some View {
+        if model.zoom == 1 {
+            content
+        } else {
+            GeometryReader { geometry in
+                let fitWidth = min(geometry.size.width, geometry.size.height * aspect)
+                ScrollView([.horizontal, .vertical]) {
+                    content.frame(width: fitWidth * model.zoom, height: fitWidth * model.zoom / aspect)
+                }
+                .defaultScrollAnchor(.center)
+            }
+        }
     }
 
     /// Marks the loupe's crop on the photo; a click moves the loupe there.

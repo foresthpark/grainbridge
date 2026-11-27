@@ -11,11 +11,79 @@ struct FilmBridgeApp: App {
             ContentView(model: model)
                 .frame(minWidth: 1000, minHeight: 640)
                 .task { await model.start() }
+                // Capture One's Scripts menu sends filmbridge://open-selected (just install-c1-script).
+                .onOpenURL { url in
+                    switch url.host {
+                    case "open-selected":
+                        NSApp.activate()
+                        Task {
+                            await model.start()
+                            await model.openSelected()
+                        }
+                    case "apply":
+                        Task { await model.quickApply(url: url) }
+                    default:
+                        break
+                    }
+                }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     model.stop()
                 }
         }
+        .commands {
+            CommandGroup(replacing: .help) {
+                Button("Keyboard shortcuts", action: showKeyboardMap)
+                Button("Copy diagnostics") { Task { await model.copyDiagnostics() } }
+            }
+            CommandGroup(replacing: .appInfo) {
+                Button("About Film Bridge", action: showAbout)
+                Button("Show licences") {
+                    if let folder = Bundle.main.resourceURL?.appendingPathComponent("licenses") { NSWorkspace.shared.open(folder) }
+                }
+            }
+        }
+        // Quick apply from the menu bar: a preset on the selection, without using the window.
+        MenuBarExtra("Film Bridge", systemImage: "camera.filters") {
+            if model.isBatchRunning {
+                Text(model.batch.first { if case .working = $0.state { true } else { false } }?.variant.name ?? "Applying")
+                Button("Cancel remaining") { model.cancelBatch() }
+            } else {
+                let usable = model.presets.filter { model.presetProblem($0) == nil }
+                if usable.isEmpty { Text("Save a preset to quick apply it") }
+                ForEach(usable) { preset in
+                    Button("Apply \(preset.name) to selection") { Task { await model.quickApply(preset) } }
+                }
+            }
+            if let status = model.status { Divider(); Text(status) }
+        }
     }
+}
+
+private func showKeyboardMap() {
+    let alert = NSAlert()
+    alert.messageText = "Keyboard shortcuts"
+    alert.informativeText = """
+    ⌘O  Open the image selected in Capture One
+    \\  Hold to see the original
+    ↑ ↓  Move through the film stocks (click the list first)
+    Return  Apply
+    Click the photo  Move the grain loupe (when it is on)
+    """
+    alert.runModal()
+}
+
+/// Attribution required by CLAUDE.md non-negotiable 5 and HANDOFF §10.
+private func showAbout() {
+    let credits = """
+    Film modeling powered by spektrafilm by Andrea Volpato (GPL-3.0; profiles CC BY-SA 4.0).
+    GPU engine: Negs by Noah Haasis, with contributions from yosoyelchris, built on spektrafilm-rs by turbasvin (GPL-3.0).
+    Raw decoding: rawler and LibRaw (LGPL-2.1; LibRaw also CDDL-1.0).
+    Film Bridge is free software under the GPL-3.0. Licence texts: Film Bridge > Show licences.
+    """
+    NSApp.orderFrontStandardAboutPanel(options: [
+        .applicationName: "Film Bridge",
+        .credits: NSAttributedString(string: credits, attributes: [.font: NSFont.systemFont(ofSize: 11)]),
+    ])
 }
 
 /// Closing the window quits, so the helper and the cached exports never outlive it.

@@ -1,4 +1,5 @@
 // Port of app/src-tauri/src/c1.rs. Runs the scripts in applescript/ through osascript.
+import AppKit
 import Foundation
 
 /// What Capture One reports about the selected variant.
@@ -10,6 +11,14 @@ struct Selection: Equatable {
     let variantName: String
     /// Crop long edge divided by uncropped long edge. Grain and halation are sized from this (HANDOFF 6f).
     let cropFraction: Double
+}
+
+/// One of several selected variants, for batch apply.
+struct SelectedVariant: Equatable, Identifiable {
+    let id: String
+    let name: String
+    /// Uncropped pixel count, for the disk space estimate.
+    let pixels: Int
 }
 
 enum CaptureOne {
@@ -40,6 +49,7 @@ enum CaptureOne {
             let sides = value?.split(separator: "x").compactMap { Double($0) } ?? []
             return sides.count == 2 ? sides.max() : nil
         }
+        if field("no_document") == "true" { throw EngineError(message: "Open a session or catalog in Capture One") }
         guard field("selected_count") == "1" else { throw EngineError(message: "Select exactly one image in Capture One") }
         guard let imagePath = field("image_path") else { throw EngineError(message: "Capture One did not report the image path") }
         // image_dimensions can be one pixel off the export size (6719 vs 6720), so cap at 1.
@@ -53,6 +63,33 @@ enum CaptureOne {
                          imagePath: URL(fileURLWithPath: imagePath),
                          variantName: field("variant") ?? "",
                          cropFraction: cropFraction)
+    }
+
+    static func selectedVariants() async throws -> [SelectedVariant] {
+        try parseSelectedVariants(try await runScript("get_context"))
+    }
+
+    static func parseSelectedVariants(_ report: String) throws -> [SelectedVariant] {
+        var variants: [SelectedVariant] = []
+        var name = "", id = "", pixels = 0
+        func flush() { if !id.isEmpty { variants.append(SelectedVariant(id: id, name: name, pixels: pixels)) } }
+        for line in report.split(separator: "\n").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            if line == "no_document: true" { throw EngineError(message: "Open a session or catalog in Capture One") }
+            if line.hasPrefix("variant: ") { flush(); name = String(line.dropFirst(9)); id = ""; pixels = 0 }
+            if line.hasPrefix("variant_id: ") { id = String(line.dropFirst(12)) }
+            if line.hasPrefix("image_dimensions: ") {
+                pixels = line.dropFirst(18).split(separator: "x").compactMap { Int($0) }.reduce(1, *)
+            }
+        }
+        flush()
+        guard !variants.isEmpty else { throw EngineError(message: "Select one or more images in Capture One") }
+        return variants
+    }
+
+    /// Makes exactly these variants the selection in the current collection.
+    static func select(_ ids: [String]) async throws {
+        let result = try await runScript("select_variants", ids)
+        guard result == "ok" else { throw EngineError(message: "Capture One could not select the image:\(result.dropFirst(6))") }
     }
 
     /// Exports the selected variant at full resolution through a Linear Response clone into `folder`,
@@ -78,7 +115,7 @@ enum CaptureOne {
     }
 
     /// Puts the rendered TIFF where Capture One shows it, as `<stem>_sf_<film>.tif`. Never overwrites a file.
-    /// Sessions: Capture One watches the session's Capture folder.
+    /// Sessions: saved in the session's Capture folder, then Capture One is made to index it.
     /// Catalogs: stage in ~/Pictures/Film Bridge and import; Capture One copies it into the library
     /// by the catalog's import settings (next to the source, by date, on the throwaway catalog).
     static func placeResult(_ rendered: URL, for selection: Selection, film: String) async throws -> URL {
@@ -91,7 +128,12 @@ enum CaptureOne {
         do { try fm.copyItem(at: rendered, to: partial) }
         catch { throw EngineError(message: "Cannot save the result to \(folder.path): \(error.localizedDescription)") }
         try fm.moveItem(at: partial, to: target)
-        if selection.isSession { return target }
+        if selection.isSession {
+            // Capture One does not always notice files added from outside, so make it look (2026-11-27).
+            let shown = try await runScript("show_in_session", [target.path])
+            if shown != "ok" { throw EngineError(message: "Saved \(target.lastPathComponent) in \(folder.path), but Capture One has not listed it yet. Open that folder in Capture One to see it.") }
+            return target
+        }
 
         let imported = try await runScript("import_file", [target.path])
         // UNKNOWN: Capture One has not shown it yet; keep the staged file, it may be referenced in place.
@@ -124,12 +166,21 @@ enum CaptureOne {
             .first { !FileManager.default.fileExists(atPath: $0.path) }!
     }
 
+    /// Any Capture One version: the bundle id carries the major version (com.captureone.captureone16).
+    static var isRunning: Bool {
+        NSWorkspace.shared.runningApplications.contains { app in
+            let id = app.bundleIdentifier ?? ""
+            return id.hasPrefix("com.captureone.") || id.hasPrefix("com.phaseone.")
+        }
+    }
+
     /// Capture One writes `name.tif.tmp` and renames it when done, so only a finished `.tif` counts.
     private static func waitForTIFF(in folder: URL) async throws -> URL {
         let deadline = ContinuousClock.now + exportTimeout
         while ContinuousClock.now < deadline {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
             if let name = names.first(where: { $0.hasSuffix(".tif") }) { return folder.appendingPathComponent(name) }
+            guard isRunning else { throw EngineError(message: "Capture One quit during the export. Open it, select the image, then try again.") }
             try await Task.sleep(for: pollInterval)
         }
         throw EngineError(message: "Capture One did not finish the export in time")
@@ -138,6 +189,8 @@ enum CaptureOne {
     /// Runs one script off the main thread. osascript's stderr carries harmless CFURL warnings,
     /// so it only matters when the exit code is non-zero (Phase 0f).
     static func runScript(_ name: String, _ arguments: [String] = []) async throws -> String {
+        // `tell application` would launch Capture One, so a closed Capture One is reported instead.
+        guard isRunning else { throw EngineError(message: "Capture One is not running. Open it, select an image, then try again.") }
         let script = scriptFolder.appendingPathComponent("\(name).applescript")
         return try await Task.detached {
             let process = Process(), output = Pipe(), errors = Pipe()

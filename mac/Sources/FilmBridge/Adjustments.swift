@@ -5,6 +5,8 @@ struct Adjustments: View {
     @Bindable var model: BridgeModel
     /// True while the exposure slider moves, so previews render small.
     @Binding var isDragging: Bool
+    @State private var isNamingPreset = false
+    @State private var presetName = ""
 
     /// Long edge of the film frame in mm. 645 and 6×6 share a long edge in the engine.
     private static let formats: [(label: String, longEdgeMM: Double)] = [("135", 36), ("645 / 6×6", 56), ("6×7", 70)]
@@ -30,6 +32,12 @@ struct Adjustments: View {
             Text(hint(for: model.look.metering))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if model.image != nil {
+                Label(String(format: "Exposure locked at %+.2f EV for this image. The slider adds to it.", model.originalEV),
+                      systemImage: "lock")
+                    .font(.caption)
+                    .help("Measured once per image and metering, so every stock and every Apply uses the same exposure")
+            }
 
             LabeledContent("Exposure") {
                 Slider(value: $model.look.exposureEV, in: Self.exposureRangeEV, step: 0.1) { isEditing in
@@ -42,8 +50,21 @@ struct Adjustments: View {
             }
 
             Toggle("Grain", isOn: $model.look.grainActive)
+
+            Button("Save as preset") {
+                presetName = model.catalog?.stock(model.look.film)?.name ?? ""
+                isNamingPreset = true
+            }
+            .disabled(model.catalog == nil)
         }
         .formStyle(.grouped)
+        .alert("Save as preset", isPresented: $isNamingPreset) {
+            TextField("Name", text: $presetName)
+            Button("Save") { if !presetName.isEmpty { model.saveCurrentLookAsPreset(named: presetName) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Keeps the film, paper, format, metering, exposure and grain.")
+        }
     }
 
     private func label(for metering: Metering) -> String {

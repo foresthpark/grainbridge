@@ -1,0 +1,48 @@
+# Manual test checklist
+
+Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog`). Build first with `just app`, and run `just install-c1-script` once.
+
+## Open
+
+- [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open in Film Bridge**. The name and size show in the toolbar.
+- [ ] Select nothing, then Open. The banner says to select one image.
+- [ ] Select two images, then Open. Same message.
+- [ ] Quit Capture One, then Open. The banner says Capture One is not running, and Capture One does not launch.
+- [ ] Open a result Film Bridge made. The status says which raw it came from, and the film and settings switch to the ones it was made with.
+
+## Look
+
+- [ ] After Open, every film in the list gets a small render of your photo. Changing exposure, format or grain redraws them.
+- [ ] Pick films in each group (Negative, Slide, Cinema). The paper follows the film's target print. Slides hide the paper.
+- [ ] Change format, metering, exposure and grain. The lock line under Metering shows the measured EV, and it changes with metering only.
+- [ ] Drag exposure. The preview follows quickly and sharpens when you let go.
+- [ ] Quit and relaunch. The film, paper, format, metering and grain come back. Exposure is back at 0.
+
+## Compare
+
+- [ ] Hold `\`, and hold the button, to see the original.
+- [ ] Use Slide and Side by side views.
+- [ ] Zoom 2× and 4× in Result view and scroll around. Detail sharpens after a moment.
+- [ ] Turn on the grain loupe. Click around the photo; the box shows where it is. Hold `\` to see the original crop.
+- [ ] Pin two or three looks, then open the Compare grid. Click a cell to switch to that look. Remove one with a right-click. Reopen the image; the pins are still there.
+- [ ] Turn on the grain loupe with looks pinned. Each grid cell shows the same 100% crop in its look. Click the photo in Result view, and every cell follows.
+
+## Apply
+
+- [ ] Apply in the session. The result appears in Capture One next to the source, named `<raw>_sf_<film>.tif`. The original variant is unchanged.
+- [ ] Apply in the catalog. Same, after Capture One's import.
+- [ ] Apply the same look twice. The second result gets `_2` and nothing is overwritten.
+
+## Presets, quick apply, batch
+
+- [ ] Save as preset. Rename, duplicate, export, import and delete it from the right-click menu in Your presets.
+- [ ] With a preset saved, Capture One's **Scripts > Film Bridge presets** lists it (Capture One may need a restart). Choosing it applies the preset to the selection.
+- [ ] The menu bar item lists presets and applies one to the selection.
+- [ ] Select three images, then **Batch apply**. Try each exposure option. Cancel one batch part way. Retry failed works.
+- [ ] Hide Film Bridge during a batch. A notification arrives when it finishes.
+
+## Help and About
+
+- [ ] **Help > Copy diagnostics**, then paste. It lists versions and timings, with no file names or paths.
+
+- [ ] **Film Bridge > About Film Bridge** credits spektrafilm, Negs, spektrafilm-rs, rawler and LibRaw. **Show licences** opens the licence texts.

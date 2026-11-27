@@ -8,21 +8,24 @@ import XCTest
 final class BridgeModelTests: XCTestCase {
     private let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
     private var directory: URL!
-    /// A fresh store per test, so a look saved by one run never leaks into the next.
+    /// An emptied store per test, so a look saved by one run never leaks into the next or into the app.
     private var defaults: UserDefaults!
+    private static let suiteName = "film-bridge-tests"
 
     override func setUpWithError() throws {
         let helper = repo.appendingPathComponent("vendor/negs/target/release/spektrafilm-native")
         try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: helper.path), "helper not built")
         setenv("FILMBRIDGE_HELPER", helper.path, 1)
         setenv("FILMBRIDGE_DATA", repo.appendingPathComponent("vendor/negs/data").path, 1)
-        defaults = UserDefaults(suiteName: "film-bridge-tests-\(UUID().uuidString)")
+        defaults = UserDefaults(suiteName: Self.suiteName)
+        defaults.removePersistentDomain(forName: Self.suiteName)
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("model-tests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
     override func tearDownWithError() throws {
         if let directory { try? FileManager.default.removeItem(at: directory) }
+        defaults?.removePersistentDomain(forName: Self.suiteName)
     }
 
     func testFrameNeedsExactSize() {
@@ -69,6 +72,12 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(model.original?.width, 3000)
         XCTAssertEqual(try XCTUnwrap(model.preview).width, Int(BridgeModel.settledLongEdge), "settled preview is scaled to 2400 px")
         XCTAssertEqual(model.look.paper, "kodak_portra_endura")
+        let report = model.diagnostics(captureOne: "Capture One Pro 16.9")
+        XCTAssertTrue(report.contains("Preview settled"))
+        XCTAssertFalse(report.contains(directory.path), "diagnostics never include paths")
+        let films = try XCTUnwrap(model.catalog).films
+        XCTAssertEqual(model.thumbnails.count, films.count, "every film has a thumbnail")
+        XCTAssertEqual(model.thumbnails["kodak_ektar_100"]?.width, BridgeModel.thumbnailLongSide)
 
         // The EV measured on the small metering frame equals the engine's full-size auto exposure.
         let fullSizeEV = try await autoExposureEV(export: export, model: model, metering: .subject)
@@ -92,6 +101,11 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertNil(model.look.paper, "slides drop the paper")
         XCTAssertEqual(model.preview?.width, Int(BridgeModel.dragLongEdge))
 
+        // Zoom renders a larger settled preview, up to the image itself.
+        await model.setZoom(2)
+        XCTAssertEqual(model.preview?.width, 3000, "2× of 2400 px is capped at the 3000 px image")
+        await model.setZoom(1)
+
         // The loupe stays inside the frame, renders at 100% and keeps the grain size of the full frame.
         await model.showLoupe(at: CGPoint(x: 0.99, y: 0.99))
         XCTAssertNil(model.errorMessage)
@@ -104,6 +118,27 @@ final class BridgeModelTests: XCTestCase {
         model.hideLoupe()
         XCTAssertFalse(FileManager.default.fileExists(atPath: loupe.input.path), "the crop is deleted with the loupe")
 
+        // Snapshots: pinned looks render for the grid, restore on click and come back with the image.
+        model.look.film = "kodak_portra_400"
+        await model.lookChanged()
+        await model.addSnapshot()
+        await model.addSnapshot()
+        XCTAssertEqual(model.snapshots.count, 1, "the same look is pinned once")
+        model.look.film = "kodak_ektar_100"
+        await model.lookChanged()
+        await model.addSnapshot()
+        XCTAssertEqual(model.snapshots.map(\.look.film), ["kodak_portra_400", "kodak_ektar_100"])
+        XCTAssertEqual(model.snapshots.compactMap(\.frame).map(\.width), [Int(BridgeModel.snapshotLongEdge), Int(BridgeModel.snapshotLongEdge)])
+        await model.showLoupe(at: CGPoint(x: 0.3, y: 0.3))
+        XCTAssertEqual(model.snapshots.compactMap(\.loupeFrame).map(\.width), [Loupe.side, Loupe.side], "the grid compares one 100% region")
+        model.hideLoupe()
+        model.restoreSnapshot(model.snapshots[0])
+        XCTAssertEqual(model.look.film, "kodak_portra_400")
+        await model.loadSnapshots()
+        XCTAssertEqual(model.snapshots.count, 2, "kept for this image")
+        model.snapshots.forEach(model.removeSnapshot)
+        model.look.film = "kodak_kodachrome_64"
+
         // The look outlives the app, without the per-image exposure.
         model.look.exposureEV = 0.7
         await model.lookChanged()
@@ -114,12 +149,238 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(restarted.look.exposureEV, 0)
     }
 
+    func testPresetsSaveRenameDuplicateImportAndDelete() async throws {
+        let store = PresetStore(folder: directory.appendingPathComponent("presets"))
+        let model = BridgeModel(defaults: defaults, presets: store)
+        await model.start()
+        defer { model.stop() }
+        XCTAssertEqual(model.presets, [])
+
+        model.look = try Look(film: "kodak_ektar_100", formatLongEdgeMM: 56, exposureEV: 0.3).validated(in: XCTUnwrap(model.catalog))
+        model.saveCurrentLookAsPreset(named: "Ektar medium format")
+        let saved = try XCTUnwrap(model.presets.first)
+        XCTAssertEqual(saved.look, model.look)
+
+        model.renamePreset(saved, to: "Ektar 645")
+        model.duplicatePreset(try XCTUnwrap(model.presets.first))
+        XCTAssertEqual(model.presets.map(\.name), ["Ektar 645", "Ektar 645 copy"])
+
+        let exported = directory.appendingPathComponent("shared.json")
+        model.exportPreset(model.presets[0], to: exported)
+        model.importPreset(from: exported)
+        XCTAssertEqual(model.presets.count, 3, "an import is added, never replacing")
+        XCTAssertEqual(Set(model.presets.map(\.id)).count, 3)
+
+        model.look = Look(film: BridgeModel.defaultFilm)
+        model.applyPreset(model.presets[0])
+        XCTAssertEqual(model.look.film, "kodak_ektar_100")
+        XCTAssertEqual(model.look.formatLongEdgeMM, 56)
+
+        // A preset naming a stock this engine lacks is shown, disabled, with the reason.
+        var missing = Preset(name: "Gone", look: Look(film: "kodak_ektar_100"))
+        missing.look.film = "no_such_film"
+        try store.save(missing)
+        model.reloadPresets()
+        let gone = try XCTUnwrap(model.presets.first { $0.name == "Gone" })
+        XCTAssertTrue(model.presetProblem(gone)?.contains("no_such_film") == true)
+        model.applyPreset(gone)
+        XCTAssertEqual(model.look.film, "kodak_ektar_100", "a broken preset changes nothing")
+
+        model.presets.forEach(model.deletePreset)
+        XCTAssertEqual(model.presets, [])
+    }
+
+    /// A result opened again restores the look it was made with and names its source.
+    func testRecordsRestoreTheLookOfAResult() async throws {
+        let records = RenderRecords(file: directory.appendingPathComponent("renders.json"))
+        let model = BridgeModel(defaults: defaults, records: records)
+        await model.start()
+        defer { model.stop() }
+        var look = Look(film: "kodak_ektar_100")
+        look.formatLongEdgeMM = 70
+        look.metering = .highlights
+        let output = directory.appendingPathComponent("photo_sf_kodak_ektar_100.tif")
+        try records.add(RenderRecord(output: output.path, source: "/photos/photo.RAF", sourceVariant: "photo", look: look,
+                                     lockedEV: 1.5, cropFraction: 1, engine: "negs 0000000", created: Date()))
+        XCTAssertEqual(records.all().count, 1)
+
+        let record = try XCTUnwrap(records.record(forOutput: URL(fileURLWithPath: output.path + "/../" + output.lastPathComponent)))
+        XCTAssertNil(records.record(forOutput: directory.appendingPathComponent("other.tif")))
+        model.restore(record)
+        XCTAssertEqual(model.look.film, "kodak_ektar_100")
+        XCTAssertEqual(model.look.formatLongEdgeMM, 70)
+        XCTAssertEqual(model.look.metering, .highlights)
+        XCTAssertEqual(model.look.paper, "kodak_portra_endura", "validated: the film's target print")
+        XCTAssertTrue(model.status?.contains("photo.RAF") == true)
+        XCTAssertTrue(model.status?.contains("may differ") == true, "a different engine is called out")
+    }
+
+    /// Step 17 input matrix: odd exports either open or fail with a message, never crash or hang.
+    func testInputMatrixOpensOrExplains() async throws {
+        let model = BridgeModel(defaults: defaults)
+        await model.start()
+        defer { model.stop() }
+        let cases: [(name: String, width: Int, height: Int, bits: Int, alpha: Bool, profile: CGColorSpace?)] = [
+            ("8-bit sRGB", 1200, 800, 8, false, CGColorSpace(name: CGColorSpace.sRGB)),
+            ("16-bit with alpha", 1200, 800, 16, true, CGColorSpace(name: CGColorSpace.displayP3)),
+            ("no profile", 1200, 800, 16, false, nil),
+            ("tiny", 32, 24, 8, false, CGColorSpace(name: CGColorSpace.sRGB)),
+            ("portrait", 800, 1200, 16, false, CGColorSpace(name: CGColorSpace.sRGB)),
+        ]
+        for item in cases {
+            let url = directory.appendingPathComponent("\(item.name).tif")
+            try writeTIFF(to: url, width: item.width, height: item.height, bits: item.bits, alpha: item.alpha, profile: item.profile)
+            do {
+                try await model.open(export: url, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+                                                                     imagePath: url, variantName: item.name, cropFraction: 1))
+                XCTAssertEqual(model.image?.width, item.width, item.name)
+                XCTAssertNotNil(model.preview, item.name)
+                print("INPUT \(item.name): opens")
+            } catch {
+                XCTAssertFalse(error.localizedDescription.isEmpty, item.name)
+                print("INPUT \(item.name): \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func writeTIFF(to url: URL, width: Int, height: Int, bits: Int, alpha: Bool, profile: CGColorSpace?) throws {
+        let space = profile ?? CGColorSpaceCreateDeviceRGB()
+        let info = (alpha ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue | (bits == 16 ? CGBitmapInfo.byteOrder16Little.rawValue : 0)
+        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: bits, bytesPerRow: 0,
+                                              space: space, bitmapInfo: info))
+        let colors = [CGColor(red: 0.05, green: 0.1, blue: 0.3, alpha: 1), CGColor(red: 1, green: 0.9, blue: 0.7, alpha: 1)]
+        context.drawLinearGradient(try XCTUnwrap(CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)),
+                                   start: .zero, end: CGPoint(x: width, y: height), options: [])
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.tiff" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(context.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+    }
+
+    /// The engine dying between renders shows an error at most once, then the next change renders again.
+    func testRecoversWhenTheEngineDies() async throws {
+        // A private copy of the helper, so killing it never touches a running Film Bridge.
+        let helper = directory.appendingPathComponent("spektrafilm-native")
+        try FileManager.default.copyItem(atPath: ProcessInfo.processInfo.environment["FILMBRIDGE_HELPER"]!, toPath: helper.path)
+        let shared = ProcessInfo.processInfo.environment["FILMBRIDGE_HELPER"]!
+        setenv("FILMBRIDGE_HELPER", helper.path, 1)
+        defer { setenv("FILMBRIDGE_HELPER", shared, 1) }
+        let model = BridgeModel(defaults: defaults)
+        await model.start()
+        defer { model.stop() }
+        let export = directory.appendingPathComponent("photo.tif")
+        try writeGradientTIFF(to: export, width: 1200, height: 800)
+        try await model.open(export: export, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+                                                                  imagePath: export, variantName: "photo", cropFraction: 1))
+        let before = try XCTUnwrap(model.preview)
+
+        let killer = Process()
+        killer.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        killer.arguments = ["-9", "-f", helper.path]
+        try killer.run()
+        killer.waitUntilExit()
+        try await Task.sleep(for: .milliseconds(200))
+
+        model.look.grainActive.toggle()
+        await model.lookChanged()
+        if model.errorMessage != nil { await model.lookChanged() } // the dead pipe may cost one render
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(try XCTUnwrap(model.preview) === before, "a new frame was rendered by the restarted engine")
+    }
+
+    /// Edit-to-frame times on a 30 MP image (target under 150 ms, plan 0g). Opt in with FILMBRIDGE_MEASURE=1.
+    func testMeasurePreviewTimes() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_MEASURE"] == "1", "measurement not enabled")
+        let model = BridgeModel(defaults: defaults)
+        await model.start()
+        defer { model.stop() }
+        let export = directory.appendingPathComponent("photo.tif")
+        try writeGradientTIFF(to: export, width: 6720, height: 4480)
+        try await model.open(export: export, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+                                                                  imagePath: export, variantName: "photo", cropFraction: 1))
+        func time(_ label: String, _ change: () async -> Void) async {
+            var samples: [Duration] = []
+            for _ in 0..<5 {
+                let started = ContinuousClock.now
+                await change()
+                samples.append(ContinuousClock.now - started)
+            }
+            print("MEASURE \(label): median \(samples.sorted()[2]), all \(samples)")
+        }
+        let films = ["kodak_portra_400", "kodak_ektar_100", "fujifilm_pro_400h"]
+        var next = 0
+        await time("film change, settled 2400 px") { next += 1; model.look.film = films[next % 3]; await model.lookChanged() }
+        await time("exposure drag, 1000 px") { model.look.exposureEV += 0.1; await model.lookChanged(isDragging: true) }
+        await time("grain toggle, settled") { model.look.grainActive.toggle(); await model.lookChanged() }
+        await model.showLoupe(at: CGPoint(x: 0.5, y: 0.5))
+        await time("loupe move") { await model.showLoupe(at: CGPoint(x: Double.random(in: 0...1), y: Double.random(in: 0...1))) }
+        XCTAssertNil(model.errorMessage)
+    }
+
+    /// Open, loupe and Apply's render and save on a large TIFF, without Capture One.
+    /// Opt in with FILMBRIDGE_LARGE_TIFF=<path to a full-size 16-bit ProPhoto TIFF>.
+    func testLargeImageOpenLoupeAndApply() async throws {
+        guard let large = ProcessInfo.processInfo.environment["FILMBRIDGE_LARGE_TIFF"] else { throw XCTSkip("large image test not enabled") }
+        let path = URL(fileURLWithPath: large)
+        let model = BridgeModel(defaults: defaults)
+        await model.start()
+        defer { model.stop() }
+        var started = ContinuousClock.now
+        try await model.open(export: path, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+                                                                imagePath: path, variantName: "large", cropFraction: 1))
+        let image = try XCTUnwrap(model.image)
+        print("LARGE open \(image.width)x\(image.height) in \(ContinuousClock.now - started)")
+        started = ContinuousClock.now
+        await model.showLoupe(at: CGPoint(x: 0.5, y: 0.5))
+        print("LARGE first loupe (decodes the export) in \(ContinuousClock.now - started)")
+        started = ContinuousClock.now
+        await model.showLoupe(at: CGPoint(x: 0.2, y: 0.8))
+        print("LARGE next loupe in \(ContinuousClock.now - started)")
+        XCTAssertNil(model.errorMessage)
+
+        started = ContinuousClock.now
+        let output = directory.appendingPathComponent("large-result.tif")
+        let render = try model.applyRenderCommand(look: model.look, image: image)
+        _ = try await XCTUnwrap(model.engine).renderThenSave(render: render, save: [
+            "output": .string(output.path),
+            "save_options": .object(["bit_depth": .number(16), "color_space": .string("ProPhoto RGB"),
+                                     "copy_metadata": .bool(true), "jpeg_quality": .number(95)]),
+        ])
+        print("LARGE apply render and save in \(ContinuousClock.now - started)")
+        let saved = try XCTUnwrap(CGImageSourceCreateWithURL(output as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        XCTAssertEqual(saved.width, image.width)
+        XCTAssertEqual(saved.bitsPerComponent, 16)
+    }
+
+    /// Batch through a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and FILMBRIDGE_BATCH_IDS="1 2"
+    /// (variant ids in the throwaway document's current collection). Adds one result per id.
+    func testLiveBatch() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
+        let ids = try XCTUnwrap(ProcessInfo.processInfo.environment["FILMBRIDGE_BATCH_IDS"]?.split(separator: " ").map(String.init))
+        try await CaptureOne.select(ids)
+        let selection = try await CaptureOne.selectedVariants()
+        XCTAssertEqual(selection.map(\.id), ids)
+        let document = try await CaptureOne.runScript("get_context")
+        try XCTSkipUnless(document.contains("document_name: c1-spike"), "open a throwaway document")
+        let model = BridgeModel(defaults: defaults, records: RenderRecords(file: directory.appendingPathComponent("renders.json")),
+                                presets: PresetStore(folder: directory.appendingPathComponent("presets")))
+        await model.start()
+        defer { model.stop() }
+        let started = ContinuousClock.now
+        await model.runBatch(look: Look(film: "kodak_ektar_100"), policy: .shared)
+        print("LIVE batch \(ids.count) images in \(ContinuousClock.now - started): \(model.batch.map(\.state))")
+        XCTAssertTrue(model.batch.allSatisfy { if case .done = $0.state { true } else { false } })
+        XCTAssertEqual(model.records.all().count, ids.count, "every result is recorded for re-edit")
+        let after = try await CaptureOne.selectedVariants()
+        XCTAssertEqual(after.map(\.id), ids, "the starting selection is restored")
+    }
+
     /// Open and Apply through a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and
     /// FILMBRIDGE_APPLESCRIPT; only on the throwaway documents, because it adds an image.
     func testLiveOpenAndApply() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
         let selection = try await CaptureOne.selection()
-        try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains(selection.documentName), "open a throwaway document")
+        try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains((selection.documentName as NSString).deletingPathExtension),
+                          "open a throwaway document") // sessions report "c1-spike.cosessiondb"
         let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }

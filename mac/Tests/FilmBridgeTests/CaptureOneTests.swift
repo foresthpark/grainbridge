@@ -42,6 +42,35 @@ final class CaptureOneTests: XCTestCase {
         XCTAssertEqual(selection.cropFraction, 0.5)
     }
 
+    func testParsesSeveralSelectedVariantsForBatch() throws {
+        let report = """
+        app_version: Capture One Pro 16.9
+        document_name: c1-spike.cosessiondb
+        selected_count: 2
+        variant: Canon-eos-r-raw-00004
+          variant_id: 1
+          image_path: /raws/Canon.cr3
+          image_dimensions: 6719x4480
+        variant: DSCF8527
+          variant_id: 2
+          image_dimensions: 5151x7727
+        """
+        let variants = try CaptureOne.parseSelectedVariants(report)
+        XCTAssertEqual(variants, [SelectedVariant(id: "1", name: "Canon-eos-r-raw-00004", pixels: 6719 * 4480),
+                                  SelectedVariant(id: "2", name: "DSCF8527", pixels: 5151 * 7727)])
+        XCTAssertThrowsError(try CaptureOne.parseSelectedVariants("selected_count: 0\n"))
+        // Two results plus the larger image's export and result in flight, 6 bytes a pixel.
+        let canon: Int64 = 6719 * 4480, fuji: Int64 = 5151 * 7727
+        let expected = (canon + fuji + 2 * fuji) * 6
+        XCTAssertEqual(BridgeModel.batchBytesNeeded(variants), expected)
+    }
+
+    func testNoDocumentIsReportedPlainly() {
+        XCTAssertThrowsError(try CaptureOne.parseSelection("app_version: Capture One Pro 16.9\nno_document: true\n")) { error in
+            XCTAssertEqual((error as? EngineError)?.message, "Open a session or catalog in Capture One")
+        }
+    }
+
     func testNeedsExactlyOneSelected() {
         XCTAssertThrowsError(try CaptureOne.parseSelection("selected_count: 0\n"))
         XCTAssertThrowsError(try CaptureOne.parseSelection("selected_count: 2\n"))
@@ -62,7 +91,7 @@ final class CaptureOneTests: XCTestCase {
     func testLiveExportAndPlace() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
         let selection = try await CaptureOne.selection()
-        try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains(selection.documentName),
+        try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains((selection.documentName as NSString).deletingPathExtension),
                           "open a throwaway document, not \(selection.documentName)")
         let folder = CaptureOne.newExportFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

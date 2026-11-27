@@ -16,6 +16,15 @@ cp "$negs/target/release/spektrafilm-native" "$app/Contents/MacOS/spektrafilm-na
 cp -R "$negs/data/profiles" "$negs/data/luts" "$negs/data/filters" "$negs"/data/*LICENSE*.txt \
     "$app/Contents/Resources/negs-data/"
 cp -R "$repo/applescript" "$app/Contents/Resources/applescript"
+# Licence texts for everything the app ships (HANDOFF §10): this app and Negs (GPL-3.0), the profiles
+# (CC BY-SA 4.0, in negs-data), rawler (LGPL-2.1) and LibRaw (LGPL-2.1 or CDDL-1.0) inside the helper.
+mkdir -p "$app/Contents/Resources/licenses"
+cp "$repo/LICENSE" "$app/Contents/Resources/licenses/GPL-3.0.txt"
+cp "$repo/NOTICE" "$app/Contents/Resources/licenses/NOTICE.txt"
+cp "$negs/data/SPEKTRAFILM_LICENSE.txt" "$negs/data/FOTUFILM_LICENSE.txt" "$app/Contents/Resources/licenses/"
+cp "$negs/vendor/rawler/LICENSE" "$app/Contents/Resources/licenses/rawler-LGPL-2.1.txt"
+cp "$negs/vendor/libraw/LICENSE.LGPL" "$app/Contents/Resources/licenses/LibRaw-LGPL-2.1.txt"
+cp "$negs/vendor/libraw/LICENSE.CDDL" "$app/Contents/Resources/licenses/LibRaw-CDDL-1.0.txt"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -25,8 +34,15 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleExecutable</key><string>FilmBridge</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>CFBundleURLTypes</key><array><dict>
+  <key>CFBundleURLName</key><string>studio.doubletree.filmbridge</string>
+  <key>CFBundleURLSchemes</key><array><string>filmbridge</string></array>
+</dict></array>
+<key>FilmBridgeEngine</key><string>negs $(git -C "$negs" rev-parse --short HEAD)</string>
 <key>NSAppleEventsUsageDescription</key><string>Reads the selected image in Capture One and places the film result next to it.</string>
 </dict></plist>
 PLIST
 codesign --force --deep --sign - "$app"
+# Registers the filmbridge:// scheme that Capture One's Scripts menu uses.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
 echo "built $(pwd)/$app"

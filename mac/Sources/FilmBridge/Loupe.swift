@@ -87,5 +87,23 @@ extension BridgeModel {
             let film = try loadFrame(reply, path: command["preview_path"]!.string)
             if loupe?.input == shown.input { loupe?.film = film }
         } catch { errorMessage = error.localizedDescription }
+        await renderSnapshotLoupes()
+    }
+
+    /// The loupe crop in every pinned look, for the compare grid. Same region, same 100% scale.
+    func renderSnapshotLoupes() async {
+        guard let engine, let shown = loupe else { return }
+        for snapshot in snapshots {
+            guard loupe?.input == shown.input, let current = image else { return }
+            do {
+                try await lockExposure(for: snapshot.look)
+                let command = renderCommand(look: snapshot.look, image: current, outputSpace: "sRGB", loupe: shown)
+                guard let (_, reply) = try await engine.latestRequest(command, slot: "loupe-\(snapshot.id)") else { continue }
+                let frame = try loadFrame(reply, path: command["preview_path"]!.string)
+                if loupe?.input == shown.input, let index = snapshots.firstIndex(where: { $0.id == snapshot.id }) {
+                    snapshots[index].loupeFrame = frame
+                }
+            } catch { errorMessage = error.localizedDescription; return }
+        }
     }
 }

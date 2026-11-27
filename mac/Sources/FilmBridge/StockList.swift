@@ -31,15 +31,31 @@ struct StockList: View {
                 .padding(8)
             if let catalog = model.catalog {
                 List(selection: selectedFilm(catalog)) {
+                    if query.isEmpty { PresetSection(model: model) }
                     ForEach(Self.groups(catalog, query: query)) { group in
                         Section(group.name) {
-                            ForEach(group.films) { Text($0.name).tag($0.id) }
+                            ForEach(group.films) { film in row(film).tag(film.id) }
                         }
                     }
                 }
             } else {
                 Spacer()
             }
+        }
+    }
+
+    private func row(_ film: Stock) -> some View {
+        HStack(spacing: 8) {
+            SwiftUI.Group {
+                if let thumbnail = model.thumbnails[film.id] {
+                    Image(decorative: thumbnail, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                } else {
+                    Color.secondary.opacity(0.15)
+                }
+            }
+            .frame(width: 48, height: 32)
+            .clipShape(RoundedRectangle(cornerRadius: 3))
+            Text(film.name)
         }
     }
 

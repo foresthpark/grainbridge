@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var isComparing = false
     @State private var isDragging = false
     @State private var compareKeyMonitor: Any?
+    @State private var isShowingBatch = false
 
     private static let compareKey = "\\"
 
@@ -33,17 +34,24 @@ struct ContentView: View {
         .toolbar { toolbar }
         .onChange(of: model.look) { Task { await model.lookChanged(isDragging: isDragging) } }
         .onAppear(perform: installCompareKey)
+        .sheet(isPresented: $isShowingBatch) { BatchSheet(model: model) }
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button(model.isOpening ? "Opening" : "Open selected image") { Task { await model.openSelected() } }
+                .keyboardShortcut("o")
                 .disabled(model.isOpening || model.isApplying || model.isPlacing)
         }
         ToolbarItem(placement: .principal) {
             Text(model.image.map { "\($0.name)  \($0.width)×\($0.height)" } ?? "No image open")
                 .foregroundStyle(.secondary)
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button("Batch apply") { isShowingBatch = true }
+                .help("Apply one look to every image selected in Capture One")
+                .disabled(model.isApplying || model.isPlacing || model.isBatchRunning)
         }
         ToolbarItem(placement: .primaryAction) {
             Button(model.isApplying ? "Applying" : "Apply") { Task { await model.apply() } }

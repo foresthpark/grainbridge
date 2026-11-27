@@ -10,6 +10,7 @@ final class BridgeModel {
     /// Long edges the preview is rendered at: settled, and while a control moves (Phase 0g).
     static let settledLongEdge = 2400.0
     static let dragLongEdge = 1000.0
+    static let zoomLevels = [1.0, 2.0, 4.0]
     static let defaultFilm = "kodak_portra_400"
 
     struct OpenImage {
@@ -27,36 +28,67 @@ final class BridgeModel {
     private(set) var image: OpenImage?
     var look = Look(film: BridgeModel.defaultFilm)
     private(set) var preview: CGImage?
+    /// The result view's zoom over fit. The settled preview renders this much larger, so zoom shows real detail.
+    private(set) var zoom = 1.0
     /// The unrendered image at EV 0. Views show it with `originalEV` applied, as Python's prophoto_to_srgb did.
     private(set) var original: CGImage?
     private(set) var isOpening = false
     private(set) var isRendering = false
-    private(set) var isApplying = false
+    var isApplying = false
     /// Capture One is importing an applied result. Previews keep working; Open and Apply wait for it.
-    private(set) var isPlacing = false
-    private(set) var status: String?
+    var isPlacing = false
+    /// The running import into Capture One, so a batch can wait for it.
+    var placing: Task<Void, Never>?
+    /// The batch being applied, if any (Batch.swift).
+    var batch: [BatchItem] = []
+    var isBatchRunning = false
+    var isBatchCancelled = false
+    var status: String?
     var errorMessage: String?
     private(set) var backend: String?
     /// The grain loupe, when shown (Loupe.swift).
     var loupe: Loupe?
+    /// Looks pinned for this image, shown side by side in the compare grid (Compare.swift).
+    var snapshots: [Snapshot] = []
+    /// Film id to its small render on the open image (Thumbnails.swift).
+    var thumbnails: [String: CGImage] = [:]
+    var thumbnailKey: ThumbnailKey?
+    /// The last time each stage took, for Help > Copy diagnostics.
+    var timings: [String: Duration] = [:]
     /// The export decoded once for cutting loupe crops. Freed when another image opens.
     var exportPixels: CGImage?
 
     /// Where the last look is kept between launches.
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
 
     private(set) var engine: EngineClient?
     let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("film-bridge-\(UUID().uuidString)")
     private var frameCounter = 0
 
-    init(defaults: UserDefaults = .standard) {
+    /// How each applied result was made, for re-edit.
+    let records: RenderRecords
+    let presetStore: PresetStore
+    var presets: [Preset] = []
+
+    init(defaults: UserDefaults = .standard, records: RenderRecords = RenderRecords(file: RenderRecords.defaultFile),
+         presets: PresetStore = PresetStore(folder: PresetStore.defaultFolder, scripts: PresetStore.captureOneScripts)) {
         self.defaults = defaults
+        self.records = records
+        presetStore = presets
     }
 
     var originalEV: Double { image.flatMap { $0.lockedEV[look.metering] } ?? 0 }
 
-    /// Starts the engine and clears exports left by a crash.
+    private var startup: Task<Void, Never>?
+
+    /// Starts the engine once and clears exports left by a crash. Later calls wait for that first start,
+    /// so a launch from Capture One's Scripts menu can open the image as soon as the engine is ready.
     func start() async {
+        if startup == nil { startup = Task { await startEngine() } }
+        await startup?.value
+    }
+
+    private func startEngine() async {
         try? FileManager.default.removeItem(at: CaptureOne.exportsFolder)
         do {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -64,6 +96,7 @@ final class BridgeModel {
             self.engine = engine
             let catalog = Catalog(try await engine.catalog())
             self.catalog = catalog
+            reloadPresets()
             if let saved = Look.saved(from: defaults), let valid = try? saved.validated(in: catalog) { look = valid }
         } catch { errorMessage = error.localizedDescription }
     }
@@ -81,15 +114,23 @@ final class BridgeModel {
         isOpening = true
         errorMessage = nil
         defer { isOpening = false }
+        let openStarted = ContinuousClock.now
         do {
             status = "Exporting from Capture One"
             let selection = try await CaptureOne.selection()
+            if let record = records.record(forOutput: selection.imagePath) {
+                restore(record)
+                return
+            }
             if let previous = image { try? FileManager.default.removeItem(at: previous.export.deletingLastPathComponent()) }
             image = nil
+            thumbnails = [:]
+            thumbnailKey = nil
             hideLoupe()
             exportPixels = nil
             let export = try await CaptureOne.exportFull(to: CaptureOne.newExportFolder())
             try await open(export: export, selection: selection)
+            timings["Open (export, measure, first preview)"] = ContinuousClock.now - openStarted
             status = "Edits made in Capture One after opening need Open again"
         } catch {
             status = nil
@@ -115,6 +156,13 @@ final class BridgeModel {
                           previewLongEdge: previewLongEdge)
         try await lockExposure()
         await renderPreview()
+        await loadSnapshots()
+        await renderThumbnails()
+    }
+
+    /// Batch "shared exposure": every image renders at one EV instead of its own measurement.
+    func useLockedEV(_ ev: Double) {
+        image?.lockedEV[look.metering] = ev
     }
 
     /// Call after any change to `look`. `isDragging` renders a smaller frame; call again with false when it settles.
@@ -125,61 +173,26 @@ final class BridgeModel {
         guard image != nil else { return }
         do { try await lockExposure() } catch { errorMessage = error.localizedDescription; return }
         await renderPreview(isDragging: isDragging)
+        if !isDragging { await renderThumbnails() }
     }
 
-    /// Renders at full resolution, saves 16-bit ProPhoto and adds the result to Capture One.
-    func apply() async {
-        guard let image, let engine, let catalog, !isApplying, !isPlacing else { return }
-        isApplying = true
-        errorMessage = nil
-        defer { isApplying = false }
-        do {
-            // Placing uses whatever is selected in Capture One now, so make sure it is still the same image.
-            let current = try await CaptureOne.selection()
-            guard current.imagePath == image.selection.imagePath else {
-                throw EngineError(message: "The selection in Capture One changed. Select \(image.selection.imagePath.lastPathComponent) again.")
-            }
-            let look = try look.validated(in: catalog)
-            status = "Rendering at full resolution"
-            let rendered = image.export.deletingLastPathComponent().appendingPathComponent("result-\(UUID().uuidString).tif")
-            let render = try applyRenderCommand(look: look, image: image)
-            let saveOptions: JSONValue = .object(["bit_depth": .number(16), "color_space": .string("ProPhoto RGB"),
-                                                  "copy_metadata": .bool(true), "jpeg_quality": .number(95)])
-            _ = try await engine.renderThenSave(render: render, save: ["output": .string(rendered.path), "save_options": saveOptions])
-            // A catalog import takes Capture One about 12 s for 40 MP (2026-11-25 timings), so it runs on its own.
-            isPlacing = true
-            status = "Adding the result to Capture One"
-            Task { await place(rendered, for: current, film: look.film) }
-        } catch {
-            status = nil
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func place(_ rendered: URL, for selection: Selection, film: String) async {
-        defer {
-            try? FileManager.default.removeItem(at: rendered)
-            isPlacing = false
-        }
-        do {
-            let placed = try await CaptureOne.placeResult(rendered, for: selection, film: film)
-            status = "Added \(placed.lastPathComponent) to Capture One"
-        } catch {
-            status = nil
-            errorMessage = error.localizedDescription
-        }
+    func setZoom(_ level: Double) async {
+        guard level != zoom else { return }
+        zoom = level
+        await renderPreview()
     }
 
     /// Measures the locked EV once per image and metering with upstream's own metering in the engine (Phase 0e).
     /// The one place to change if the EV should come from somewhere else.
-    private func lockExposure() async throws {
-        guard let current = image, current.lockedEV[look.metering] == nil, let engine, let catalog else { return }
-        var command = renderCommand(look: look, image: current, outputSpace: "sRGB")
-        command["params"] = Look.params(defaults: catalog.defaults, overrides: look.meteringOverrides())
+    func lockExposure(for measured: Look? = nil) async throws {
+        let target = measured ?? look
+        guard let current = image, current.lockedEV[target.metering] == nil, let engine, let catalog else { return }
+        var command = renderCommand(look: target, image: current, outputSpace: "sRGB")
+        command["params"] = Look.params(defaults: catalog.defaults, overrides: target.meteringOverrides())
         command["interactive_scale"] = .number(Self.dragLongEdge / current.previewLongEdge)
         let (_, reply) = try await engine.request(command)
         try? FileManager.default.removeItem(atPath: command["preview_path"]?.string ?? "")
-        image?.lockedEV[look.metering] = reply["film_histogram.ev"].double
+        image?.lockedEV[target.metering] = reply["film_histogram.ev"].double
     }
 
     private func renderPreview(isDragging: Bool = false) async {
@@ -187,22 +200,18 @@ final class BridgeModel {
         isRendering = true
         defer { isRendering = false }
         var command = renderCommand(look: look, image: current, outputSpace: "sRGB")
-        let target = isDragging ? Self.dragLongEdge : Self.settledLongEdge
+        let target = isDragging ? Self.dragLongEdge : Self.settledLongEdge * zoom
         if target < current.previewLongEdge { command["interactive_scale"] = .number(target / current.previewLongEdge) }
         do {
+            let started = ContinuousClock.now
             guard let (_, reply) = try await engine.latestRequest(command) else { return }
+            timings[isDragging ? "Preview while dragging" : "Preview settled"] = ContinuousClock.now - started
             preview = try loadFrame(reply, path: command["preview_path"]!.string)
             backend = reply["backend"].string
+            // A render that works again (say after the engine restarted) clears the last error.
+            errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
         await renderLoupe()
-    }
-
-    /// The full-resolution render behind Apply. It must use the same locked EV as the preview.
-    func applyRenderCommand(look: Look, image: OpenImage) throws -> [String: JSONValue] {
-        guard image.lockedEV[look.metering] != nil else { throw EngineError(message: "The exposure is not measured yet. Try again.") }
-        var command = renderCommand(look: look, image: image, outputSpace: "ProPhoto RGB")
-        command["limit_preview"] = .bool(false)
-        return command
     }
 
     /// Previews, loupe crops and Apply always render at the image's locked EV for the look's metering.
