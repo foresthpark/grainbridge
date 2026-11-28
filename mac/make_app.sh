@@ -31,9 +31,19 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>studio.doubletree.filmbridge</string>
 <key>CFBundleName</key><string>Film Bridge</string>
+<key>CFBundleShortVersionString</key><string>${VERSION:-0.1.0}</string>
+<key>CFBundleVersion</key><string>${VERSION:-0.1.0}</string>
 <key>CFBundleExecutable</key><string>FilmBridge</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>CFBundleDocumentTypes</key><array><dict>
+  <key>CFBundleTypeName</key><string>Photo</string>
+  <key>CFBundleTypeRole</key><string>Viewer</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>LSItemContentTypes</key><array>
+    <string>public.camera-raw-image</string><string>public.tiff</string><string>public.jpeg</string><string>public.heic</string>
+  </array>
+</dict></array>
 <key>CFBundleURLTypes</key><array><dict>
   <key>CFBundleURLName</key><string>studio.doubletree.filmbridge</string>
   <key>CFBundleURLSchemes</key><array><string>filmbridge</string></array>
@@ -42,7 +52,15 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>NSAppleEventsUsageDescription</key><string>Reads the selected image in Capture One and places the film result next to it.</string>
 </dict></plist>
 PLIST
-codesign --force --deep --sign - "$app"
+# Release builds set SIGN_IDENTITY (mac/release.sh): Developer ID, hardened runtime and a timestamp,
+# helper first because it is nested. Dev builds are signed ad hoc.
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+    sign() { codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$@"; }
+    sign "$app/Contents/MacOS/spektrafilm-native"
+    sign --entitlements FilmBridge.entitlements "$app"
+else
+    codesign --force --deep --sign - "$app"
+fi
 # Registers the filmbridge:// scheme that Capture One's Scripts menu uses.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
 echo "built $(pwd)/$app"

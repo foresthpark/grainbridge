@@ -12,8 +12,10 @@ struct FilmBridgeApp: App {
                 .frame(minWidth: 1000, minHeight: 640)
                 .task { await model.start() }
                 // Capture One's Scripts menu sends filmbridge://open-selected (just install-c1-script).
+                // Its right-click Open With hands over the original file instead: that image is the selection,
+                // and opening the selection exports it with the user's edits, so the file itself is not used.
                 .onOpenURL { url in
-                    switch url.host {
+                    switch url.isFileURL ? "open-selected" : url.host {
                     case "open-selected":
                         NSApp.activate()
                         Task {

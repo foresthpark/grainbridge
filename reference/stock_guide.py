@@ -19,8 +19,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent))
-from test_parity import CASES, DATA, FIXTURES, REPO, make_input, start_helper  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parent / "accuracy"))
+from helpers import CASES, DATA, FIXTURES, REPO, make_input, start_helper  # noqa: E402
 
 OUT = REPO / "docs/stocks/stock-guide.html"
 SAMPLE_RAW = "Canon-eos-r-raw-00004.cr3"

@@ -96,6 +96,16 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(model.image?.lockedEV.count, 2, "each metering is measured once")
         XCTAssertNotEqual(model.originalEV, fullSizeEV)
 
+        // Every metering method: the draft EV equals the full-size one.
+        for metering in [Metering.highlights, .balanced] {
+            model.look.metering = metering
+            await model.lookChanged()
+            let fullEV = try await autoExposureEV(export: export, model: model, metering: metering)
+            XCTAssertEqual(model.originalEV, fullEV, accuracy: 1e-6, "\(metering)")
+        }
+        model.look.metering = .highlights
+        await model.lookChanged()
+
         model.look.film = "kodak_kodachrome_64"
         await model.lookChanged(isDragging: true)
         XCTAssertNil(model.look.paper, "slides drop the paper")

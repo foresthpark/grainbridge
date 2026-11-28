@@ -13,6 +13,10 @@ app:
     mac/make_app.sh
     open "mac/build/Film Bridge.app"
 
+# Signed, notarized DMG for other Macs (needs the Developer ID certificate and notary credentials; see mac/release.sh).
+release version="0.1.0":
+    VERSION={{version}} mac/release.sh
+
 # Adds "Open in Film Bridge" to Capture One's Scripts menu (Capture One may need a restart to list it).
 install-c1-script:
     mkdir -p "$HOME/Library/Scripts/Capture One Scripts"
@@ -21,12 +25,35 @@ install-c1-script:
 test-mac:
     cd mac && swift test
 
-# Everything: the app's tests, then the engine against upstream (needs test_raws/).
-test: test-mac test-parity
+# The app's tests, then the quick accuracy tier (needs test_raws/).
+test: test-mac accuracy-quick
 
-# Native engine against upstream Python at the pinned SHA (about 10 min; needs test_raws/).
-test-parity:
-    uv run --project reference pytest reference/test_parity.py -q
+# Five cases of the engine against upstream: four stocks without grain and one with, Canon, sRGB.
+accuracy-quick *args:
+    uv run --project reference pytest reference/accuracy -q -k "(without_grain and Canon and sRGB) or (grain_matches and Canon and portra_400)" {{args}}
+
+# The full accuracy suite against upstream Python at the pinned SHA, gated: missing inputs fail, every baseline case
+# must run and no metric may get worse than reference/accuracy-baseline.json. Writes a report to docs/measurements/.
+# Upstream renders are cached in test_raws/parity-cache/ (about 10 min warm, 1 h cold); --refresh-reference renders again.
+accuracy *args:
+    uv run --project reference pytest reference/accuracy -q --gate {{args}}
+
+# Runs the whole gated suite and, only if it all passes, makes this run the new baseline. Run after reviewing a report.
+accuracy-accept:
+    uv run --project reference pytest reference/accuracy -q --accept
+
+# Names the stage where the helper and upstream part ways for one case, e.g. `just accuracy-triage kodak_portra_400 --paper kodak_portra_endura`.
+accuracy-triage *args:
+    uv run --project reference python reference/accuracy/triage.py {{args}}
+
+# Before bumping vendor/negs: old build vs new build pixel for pixel, then the gated suite on the new build.
+accuracy-engine-diff old_helper old_data new_helper new_data:
+    uv run --project reference python reference/accuracy/engine_diff.py {{old_helper}} {{old_data}} {{new_helper}} {{new_data}}
+    FILMBRIDGE_HELPER={{new_helper}} FILMBRIDGE_DATA={{new_data}} uv run --project reference pytest reference/accuracy -q --gate
+
+# The original 24 parity cases (2026-11-26).
+test-parity *args:
+    uv run --project reference pytest reference/accuracy/test_engine.py -q {{args}}
 
 # Guide to every stock the pinned engine ships: what defines it, its numbers and a sample render.
 stock-guide:

@@ -5,6 +5,7 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 ## Open
 
 - [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open in Film Bridge**. The name and size show in the toolbar.
+- [ ] Right-click the selected raw in Capture One, then **Open With > Film Bridge**. It opens the same way as the Scripts menu. Film Bridge does not become the default app for raws or TIFFs in Finder.
 - [ ] Select nothing, then Open. The banner says to select one image.
 - [ ] Select two images, then Open. Same message.
 - [ ] Quit Capture One, then Open. The banner says Capture One is not running, and Capture One does not launch.
