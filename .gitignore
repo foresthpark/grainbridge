@@ -65,3 +65,4 @@ reference/.venv/
 # Native app
 mac/.build/
 mac/build/
+vendor

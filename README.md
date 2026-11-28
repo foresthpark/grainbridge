@@ -1,0 +1,314 @@
+<p align="center">
+  <img src="mac/Assets/AppIcon.png" alt="Grain Bridge logo" width="180">
+</p>
+
+<h1 align="center">Grain Bridge</h1>
+
+<p align="center">
+  Browse real film stocks on your own photo, compare them side by side, and send the one you choose back to Capture One.<br>
+  Film modeling powered by <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a>.
+</p>
+
+---
+
+Grain Bridge is a companion app for Capture One on macOS. Select an image in Capture One, open it in Grain Bridge, and every film stock renders on your photo: thumbnails of all of them in a list, a full preview of the one you pick, and side-by-side views to compare. When you have chosen, Apply renders the full-resolution image and places it next to the original in your Capture One session or catalog.
+
+The film simulation is [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato, a spectral model of colour negative, slide and print film, run on the GPU by [Negs](https://github.com/noahhaasis/negs). Grain Bridge does not change the model. It wraps it, drives Capture One, and checks its output against the reference implementation.
+
+It is built around three goals:
+
+1. **Compare.** Seeing stocks side by side against the original is the reason the app exists.
+2. **Fast.** The window opens quickly and responds quickly. The slow full-resolution render happens once, after you choose.
+3. **Faithful.** The output is what upstream spektrafilm produces, measured and held there by an accuracy suite.
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Install and build](#install-and-build)
+- [Set up Capture One](#set-up-capture-one)
+- [Using Grain Bridge](#using-grain-bridge)
+- [Raw file or Capture One edit](#raw-file-or-capture-one-edit)
+- [Film stocks](#film-stocks)
+- [Accuracy](#accuracy)
+- [Your files and privacy](#your-files-and-privacy)
+- [Troubleshooting](#troubleshooting)
+- [Uninstall](#uninstall)
+- [Development](#development)
+- [Known limitations](#known-limitations)
+- [Contributing and bug reports](#contributing-and-bug-reports)
+- [Credits and licences](#credits-and-licences)
+
+## Features
+
+- **Every stock on your photo.** 75 films and 14 print papers, each shown as a small real render of your image, grouped as Negative, Slide, Cinema and Black and white, with search.
+- **Real previews.** The preview, the grain loupe and every thumbnail are renders of the film model, not LUT approximations. Previews follow a dragged slider at a reduced size and sharpen when you let go.
+- **Compare tools.** Hold `\` to see the original. Slide and side-by-side views. Pin several looks and see them in a compare grid, each cell the same image or the same 100% crop.
+- **Grain loupe.** A 100% view of any part of the image, with grain at its true size for the film format and crop.
+- **Darkroom controls.** Film format (135, 645 or 6x6, 6x7), print paper, metering (subject, balanced, highlights), exposure and grain. Exposure is measured once per image and locked, so every stock and every Apply uses the same exposure.
+- **Open from the raw.** By default the film develops from your raw file in floating point, with its full highlight range. Capture One's white balance is matched automatically, and your Capture One crop goes onto the result.
+- **Or from your Capture One edit.** Every edit you made in Capture One, exported as a 16-bit TIFF, for images where local adjustments should go into the film.
+- **Apply to Capture One.** A full-resolution 16-bit ProPhoto TIFF lands next to the original as `<raw>_sf_<film>.tif`. Nothing is overwritten.
+- **Re-edit.** Open a result again and its film and settings are restored.
+- **Presets, quick apply and batch.** Save looks as presets, apply one from Capture One's Scripts menu or the menu bar without opening the window, or apply a look to many selected images at once.
+- **Runs locally.** No image or metadata leaves your Mac.
+
+## How it works
+
+```
+Capture One                     Grain Bridge                          Negs helper (GPU)
+-----------                     ------------                          -----------------
+select an image   ── Open ──▶   reads the selection (AppleScript)
+                                raw route: reads the raw file  ──▶    decodes the raw (Apple RAW)
+                                edit route: exports a 16-bit TIFF ─▶  reads the TIFF
+                                matches Capture One's white balance
+                                locks the exposure                     renders previews,
+                                thumbnails, preview, loupe      ◀──    thumbnails and the loupe
+             ◀── Apply ──       full-resolution render          ◀──    renders and saves a TIFF
+result next to the original     sets the crop, imports or lists it
+```
+
+- **The app** is native SwiftUI (`mac/`). It talks to Capture One through the AppleScripts in `applescript/` and to the engine through the helper's JSON-lines protocol.
+- **The engine** is Negs' `spektrafilm-native` helper, a Rust and GPU port of spektrafilm, used unmodified at a pinned commit (`vendor/negs`). One helper process runs per app, and it exits when the app does.
+- **The reference** is upstream spektrafilm in Python at a pinned commit (`reference/`). It is never run by the app; the accuracy suite renders the same images with it and compares.
+
+## Requirements
+
+- A Mac with Apple Silicon, macOS 14 or later.
+- Capture One Pro for Mac, with AppleScript support. Tested with Capture One 16.9.
+- To build from source: Xcode command line tools (Swift), [Rust](https://rustup.rs) (`cargo`), [uv](https://docs.astral.sh/uv/) and [just](https://github.com/casey/just).
+
+## Install and build
+
+```sh
+git clone --recurse-submodules https://github.com/foresthpark/spektrafilm-c1-plugin.git
+cd spektrafilm-c1-plugin
+just setup-mac      # fetch the pinned Negs engine, build its helper, set up the Python reference
+just app            # build "Grain Bridge.app" in mac/build and open it
+just install-c1-script
+```
+
+`just release <version>` builds a signed, notarized DMG for other Macs. It needs a Developer ID certificate and notary credentials (see `mac/release.sh`).
+
+## Set up Capture One
+
+1. **Scripts menu.** `just install-c1-script` adds two entries to Capture One's Scripts menu: **Open raw in Grain Bridge** and **Open Capture One edit in Grain Bridge**. Capture One may need a restart to list them. With presets saved, a **Grain Bridge presets** submenu appears there too.
+2. **Right-click Open With.** Grain Bridge appears under **Open With** once you allow it in **Capture One > Settings > Plugins > Open With Menu**. It opens the image the same way as the Scripts menu, using your default source.
+3. **Automation permission.** The first time, macOS asks whether Grain Bridge may control Capture One. Allow it. You can change this later in System Settings > Privacy & Security > Automation.
+4. **Recipes.** Grain Bridge creates and checks its own export recipes ("spektrafilm full" and "spektrafilm proxy") in each document. You don't need to set them up.
+5. **Catalogs.** A catalog needs an output location set in Capture One's Process tab before Grain Bridge can export from it.
+
+Tip: give the Scripts menu entries keyboard shortcuts in System Settings > Keyboard > Keyboard Shortcuts > App Shortcuts, with Capture One as the application and the entry's exact name as the menu title.
+
+## Using Grain Bridge
+
+### Open an image
+
+Select one image in Capture One, then open it with the Scripts menu, Open With, or `⌘O` in Grain Bridge. The toolbar shows its name and size. Opening locks the exposure for the image and renders the first preview and every thumbnail.
+
+### Choose a look
+
+- **Stock list:** click a film. Its target print paper is chosen with it; slides have no paper. Stocks not from upstream spektrafilm carry a small "Negs" or "Fotufilm" label.
+- **Print paper:** any paper of the same kind (colour papers for colour films, B&W papers for B&W films).
+- **Film format:** 135, 645 or 6x6, 6x7. It sets the size of grain and halation relative to the frame.
+- **Metering:** subject (centre weighted), balanced (average) or highlights (protects bright areas). The exposure is measured once per image and metering, with upstream's own metering, and shown as a locked line.
+- **Exposure:** adds to the locked exposure, from −2 to +2 EV.
+- **Grain:** on or off.
+
+### Compare
+
+- Hold `\`, or the original button, to see the image without film.
+- **Slide** and **side by side** views show original and film together.
+- **Zoom** 2× and 4× renders more detail after a moment.
+- **Grain loupe:** turn it on, then click the photo to move it. It shows a 100% region with true grain size.
+- **Pin looks** and open the **compare grid**: each cell shows the image, or the loupe region, in one pinned look. Click a cell to switch to it; right-click to remove it. Pins are kept per image.
+
+### Apply
+
+**Apply** (or Return) renders the full-resolution image with the same locked exposure as the preview and places it in Capture One:
+
+- **Session:** saved in the session's Capture folder, then listed.
+- **Catalog:** imported; Capture One copies it into the library by its import settings.
+
+The result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` and so on when that name exists. Your original variant is not changed. Open the result again later and its look is restored for re-editing.
+
+### Presets, quick apply and batch
+
+- **Save as preset** keeps the current look. Rename, duplicate, export, import and delete presets from the right-click menu.
+- **Quick apply:** choose a preset from Capture One's **Scripts > Grain Bridge presets**, or from Grain Bridge's menu bar item, to apply it to the selection without opening the window.
+- **Batch apply:** select several images and apply a look to all of them, each with its own measured exposure or with the first image's exposure shared by all. Batches can be cancelled part way and failed images retried. A notification arrives when a batch finishes.
+
+### Keyboard shortcuts
+
+| Key             | Action                                              |
+| --------------- | --------------------------------------------------- |
+| `⌘O`            | Open the image selected in Capture One              |
+| `\` (hold)      | Show the original                                   |
+| `↑` `↓`         | Move through the film stocks (click the list first) |
+| Return          | Apply                                               |
+| Click the photo | Move the grain loupe (when it is on)                |
+
+**Help > Copy diagnostics** copies versions and timings, without file names or paths, for bug reports.
+
+## Raw file or Capture One edit
+
+Grain Bridge can develop the film from two sources. Set the default in **Grain Bridge > Settings** (`⌘,`), pick one per image with the two Scripts menu entries, or switch with **Develop from** in the panel.
+
+|                                                                               | Raw file (default)                                     | Capture One edit                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------- |
+| Input                                                                         | Your raw file, decoded by the helper in floating point | A 16-bit export of the variant with all your edits |
+| Highlights                                                                    | Full range of the raw                                  | Clipped at white                                   |
+| White balance                                                                 | Capture One's, matched automatically                   | Capture One's                                      |
+| Crop                                                                          | Capture One's, set on the result (still adjustable)    | Baked into the export                              |
+| Local adjustments, curves, grading, noise reduction, lens corrections, styles | Not used                                               | Included                                           |
+| Opening time                                                                  | A few seconds longer (white balance match)             | Shorter                                            |
+
+A TIFF or JPEG original always opens from its Capture One edit. So does a raw from a camera the helper's decoders can't read (Capture One supports more cameras than they do); the panel says so.
+
+### Matching Capture One's white balance
+
+Capture One's Kelvin and tint mean something different from the raw decoder's, and differ by camera, so they are not copied. Instead, Capture One exports a small proxy of your variant while the helper decodes the raw. Grain Bridge then finds the temperature and tint that give the raw the proxy's overall colour balance, and confirms the result with a real render. The panel shows what it found, for example:
+
+> White balance matched to Capture One: 5199 K, tint 1.00 (fit good, within 0.1%).
+
+It falls back to the camera's as-shot white balance, and says why, when Capture One is not running, the image is black and white in Capture One, or too little of it is usable. A Capture One white balance beyond what the raw can be developed at (very warm or very cool) is reported as such, with a suggestion to use the Capture One edit for that look.
+
+## Film stocks
+
+The helper ships 89 profiles, and Grain Bridge shows all of them.
+
+| Source                                                                                       | Films | Papers | Compared with upstream spektrafilm    |
+| -------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------- |
+| [spektrafilm](https://github.com/andreavolpato/spektrafilm) (Andrea Volpato), colour and B&W | 22    | 9      | Yes                                   |
+| [Negs](https://github.com/noahhaasis/negs)-built, from manufacturers' datasheets (Noah Haasis) | 23    | 4      | No, held to the helper's own baseline |
+| [Fotufilm](https://fotufilm.com) (MUAStudio Inc.), converted for Negs                        | 29    | 0      | No, held to the helper's own baseline |
+| Negs' B&W expansion (spektrafilm-rs contributors)                                            | 1     | 1      | No, held to the helper's own baseline |
+
+All profiles are CC BY-SA 4.0. Film and manufacturer names identify the film types a profile simulates; they do not imply endorsement. `just stock-guide` writes `docs/stocks/stock-guide.html`, a guide to every stock with its data, curves and a sample render.
+
+## Accuracy
+
+The app must produce what upstream spektrafilm produces. `reference/accuracy/` renders the same inputs with the helper and with upstream Python at the pinned commit, and compares them in CIE ΔE 2000:
+
+| Check                                                                                     | Result                                                     |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Every upstream stock, both test raws, sRGB and ProPhoto, plus a synthetic chart, no grain | mean ΔE00 0.0000 to 0.0002                                 |
+| Grain on flat patches at 36, 56 and 70 mm                                                 | RMS 0.98 to 1.02 of upstream's                             |
+| The app's locked exposure for each metering method                                        | matches upstream's auto exposure                           |
+| Preview, drag preview, thumbnails and loupe against the full render                       | within set limits                                          |
+| Saved TIFF                                                                                | 16-bit, ProPhoto ICC profile embedded                      |
+| Stocks upstream does not have                                                             | render sanely, B&W stays neutral, recorded for regressions |
+
+Repeat renders are bit-identical on both engines, so the gated run (`just accuracy`) can flag any change against an accepted baseline. `just accuracy-triage` names the stage where the engines part ways, and `just accuracy-engine-diff` compares two helper builds before the engine is updated.
+
+A separate check, `just datasheets`, compares Kodak Portra 400's profile with Kodak's own published curves. Its verdict is inconclusive for now: the Status M densitometer data available cannot reproduce Kodak's own numbers closely enough.
+
+## Your files and privacy
+
+- **Everything runs locally.** No image, metadata or telemetry leaves your Mac.
+- **Your raw files are only read.** Grain Bridge never writes, moves or deletes them.
+- **Results never overwrite anything.** Each gets a new name.
+- **Temporary files** (exports, previews, loupe crops) live in Grain Bridge's own folders and are deleted when an image closes or the app quits.
+
+| What                                     | Where                                                        |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| Render records (for re-edit) and presets | `~/Library/Application Support/Grain Bridge/`                |
+| Exports while an image is open           | `~/Library/Caches/studio.doubletree.grainbridge/exports/`    |
+| Results waiting for a catalog import     | `~/Pictures/Grain Bridge/`                                   |
+| Settings                                 | Grain Bridge's preferences (`studio.doubletree.grainbridge`) |
+
+## Troubleshooting
+
+| Problem                                                     | Fix                                                                                                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Grain Bridge entries are not in Capture One's Scripts menu | Run `just install-c1-script`, then restart Capture One.                                                                                                              |
+| Grain Bridge is not under right-click Open With             | Allow it in **Capture One > Settings > Plugins > Open With Menu**.                                                                                                   |
+| "Not allowed to control Capture One"                        | Allow Grain Bridge in System Settings > Privacy & Security > Automation. If it is not listed, run `tccutil reset AppleEvents studio.doubletree.grainbridge` and open an image again to get the prompt back. |
+| Opening from a catalog fails at the export                  | Set an output location in Capture One's Process tab.                                                                                                                 |
+| The white balance note says it fell back to as shot         | The note gives the reason. Open the image from its Capture One edit if the colour matters for that image.                                                           |
+| A result does not appear in a session                       | Browse the session's Capture folder in Capture One once; it lists new files only after it has looked at the folder.                                                 |
+
+## Uninstall
+
+1. Quit Grain Bridge and delete the app.
+2. Remove the Scripts menu entries: the Grain Bridge files and the **Grain Bridge presets** folder in `~/Library/Scripts/Capture One Scripts/`.
+3. Delete its data, if you no longer want your presets and re-edit records:
+   ```sh
+   rm -rf ~/Library/Application\ Support/Grain\ Bridge ~/Library/Caches/studio.doubletree.grainbridge
+   defaults delete studio.doubletree.grainbridge
+   ```
+4. `~/Pictures/Grain Bridge/` holds only results waiting for a catalog import. Check it is empty before deleting it.
+
+Results you applied stay in your Capture One sessions and catalogs.
+
+## Development
+
+### Repository layout
+
+| Path           | Contents                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mac/`         | The SwiftUI app (`Sources/GrainBridge`), its tests, the app icon (`Assets/`), build and release scripts, and the manual test checklist (`MANUAL.md`) |
+| `applescript/` | The scripts that drive Capture One                                                                                                                   |
+| `reference/`   | Upstream spektrafilm in Python at a pinned commit, the accuracy suite (`accuracy/`), the datasheet check (`datasheets/`) and the stock guide         |
+| `vendor/negs`  | The Negs engine, a git submodule at a pinned commit                                                                                                  |
+| `docs/`        | Local working notes, not in the repository: decisions, the build plan, dated measurements, and the reports the accuracy suite and stock guide write  |
+
+### Commands
+
+| Command                         | What it does                                                         |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `just setup-mac`                | Fetch and build the pinned engine, set up the Python reference       |
+| `just app`                      | Build and open the dev app                                           |
+| `just test`                     | App tests, then the quick accuracy tier (needs `test_raws/`)         |
+| `just test-mac`                 | App tests only                                                       |
+| `just accuracy`                 | The full gated accuracy suite, with a report in `docs/measurements/` |
+| `just accuracy-accept`          | Run the full suite and, if it all passes, make it the new baseline   |
+| `just accuracy-triage <film>`   | Find the stage where the helper and upstream differ                  |
+| `just accuracy-engine-diff ...` | Compare two helper builds before updating the engine                 |
+| `just datasheets`               | Portra 400's profile against Kodak's datasheet                       |
+| `just stock-guide`              | Write the stock guide                                                |
+| `just install-c1-script`        | Install the Capture One Scripts menu entries                         |
+| `just release <version>`        | Signed, notarized DMG                                                |
+
+The accuracy suite and some app tests need test raws in `test_raws/` (not in the repository). Live tests that drive Capture One are opt-in with `GRAINBRIDGE_LIVE_C1=1` and run only on throwaway Capture One documents.
+
+### Rules the project keeps
+
+- Upstream spektrafilm is the source of truth. Its code and profile data are never edited or forked here; missing features become upstream proposals.
+- The app talks to the engine only through the helper's public protocol.
+- The stock list comes from the helper at runtime; no stock lists are hard-coded.
+- Your files are never overwritten, and nothing leaves the machine.
+
+## Known limitations
+
+- macOS on Apple Silicon only. Windows, Lightroom and a standalone mode are out of scope for now.
+- Capture One Pro is needed for AppleScript.
+- The raw route works only for cameras the helper's raw decoders know. Other raws open from their Capture One edit, without the raw's extra highlight range.
+- Highlights above white are clipped on the Capture One edit route. Use the raw route to keep them.
+- On the raw route, Capture One's local adjustments, curves, grading, noise reduction and lens corrections do not reach the film. No lens correction is applied on that route.
+- Zoom beyond about 1.8× shows the helper's 12-megapixel preview magnified. Use the grain loupe for a true 100% view.
+- Glare varies slightly between renders, so the same look applied twice is not guaranteed to be pixel-identical.
+- B&W development time is not adjustable; each stock's default is used.
+
+## Contributing and bug reports
+
+Report bugs and ideas in [GitHub issues](https://github.com/foresthpark/spektrafilm-c1-plugin/issues). Include the output of **Help > Copy diagnostics**: versions and timings, with no file names or paths.
+
+- **App and Capture One problems** belong here. Run `just test` before sending a pull request.
+- **How a film renders** is the engine's and the profiles' job. Report a difference from upstream spektrafilm here, with the stock and settings, since the accuracy suite should catch it. Report a problem with the film model itself to [spektrafilm](https://github.com/andreavolpato/spektrafilm/issues), and one in the GPU port or the Negs-built profiles to [Negs](https://github.com/noahhaasis/negs/issues).
+- Contributions are accepted under GPL-3.0-only, the licence of the project.
+
+## Credits and licences
+
+Grain Bridge connects other people's work to Capture One.
+
+- **[spektrafilm](https://github.com/andreavolpato/spektrafilm)** by Andrea Volpato: the spectral film and print model and its profiles. Code GPL-3.0, profiles CC BY-SA 4.0.
+- **[Negs](https://github.com/noahhaasis/negs)** by Noah Haasis, with contributions from yosoyelchris: the GPU engine and helper, and the Negs-built profiles. GPL-3.0, profiles CC BY-SA 4.0.
+- **[spektrafilm-rs](https://github.com/turbasvin/spektrafilm-rs)** by turbasvin: the Rust port Negs builds on. GPL-3.0.
+- **[Fotufilm](https://fotufilm.com)** profiles by MUAStudio Inc., converted for Negs. CC BY-SA 4.0.
+- **[rawler](https://github.com/dnglab/dnglab)** (LGPL-2.1) and **[LibRaw](https://www.libraw.org)** (LGPL-2.1 or CDDL-1.0): raw decoding inside the helper, with Apple RAW.
+
+Grain Bridge is free software under the [GNU GPL version 3 only](LICENSE) (GPL-3.0-only), the licence of the Negs engine it ships and the code it ports from it. Attribution details are in [NOTICE](NOTICE), and the app shows every licence text under **Grain Bridge > Show licences**.
+
+Grain Bridge is an independent project. It is not made, endorsed or supported by Capture One A/S or by the authors of spektrafilm. Capture One is a trademark of Capture One A/S. Kodak, Fujifilm, Ilford and other film names are trademarks of their owners and are used only to identify the film types the profiles simulate.

@@ -128,6 +128,21 @@ final class RawRouteTests: XCTestCase {
         XCTAssertEqual(try attributes(of: raw), before, "the raw is untouched")
     }
 
+    /// A raw the helper cannot decode throws RawUnreadable, which openSelected answers by opening the Capture One edit.
+    func testUnreadableRawThrowsRawUnreadable() async throws {
+        let model = try await startedModel()
+        defer { model.stop() }
+        model.isCaptureOneRunning = { false }
+        let fake = directory.appendingPathComponent("unknown-camera.cr3")
+        try Data(repeating: 0x5A, count: 4096).write(to: fake)
+        do {
+            try await model.open(input: fake, source: .raw, workFolder: try workFolder(), selection: selection(of: fake))
+            XCTFail("an unreadable raw must not open")
+        } catch is BridgeModel.RawUnreadable {
+            XCTAssertNil(model.image)
+        }
+    }
+
     /// End to end without Capture One: the helper's own original of the raw at a known white balance stands in for
     /// Capture One's proxy, and the match must find that white balance again and confirm it with a real render.
     /// This also catches a Negs change to the white balance maths the model ports.

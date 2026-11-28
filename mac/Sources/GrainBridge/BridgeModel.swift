@@ -126,6 +126,12 @@ final class BridgeModel {
         try? FileManager.default.removeItem(at: scratch)
     }
 
+    /// The helper could not decode the raw (a camera its decoders do not know); `openSelected` opens the edit instead.
+    struct RawUnreadable: LocalizedError {
+        let message: String
+        var errorDescription: String? { "The raw could not be read: \(message)" }
+    }
+
     /// Opens the image selected in Capture One from `source` (the Settings default when nil) and shows it.
     func openSelected(source requested: ImageSource? = nil) async {
         guard !isOpening, !isApplying, !isPlacing else { return }
@@ -157,7 +163,19 @@ final class BridgeModel {
                 status = "Exporting from Capture One"
                 input = try await CaptureOne.exportFull(to: workFolder)
             }
-            try await open(input: input, source: source, workFolder: workFolder, selection: selection)
+            do {
+                try await open(input: input, source: source, workFolder: workFolder, selection: selection)
+            } catch is RawUnreadable {
+                // Capture One reads every camera it supports; the helper's decoders may not, so open its edit instead.
+                closeImage()
+                try? FileManager.default.removeItem(at: workFolder)
+                source = .captureOneEdit
+                note = "\(selection.imagePath.lastPathComponent) can't be read as a raw here, so it opens from its Capture One edit."
+                status = "Exporting from Capture One"
+                let editFolder = CaptureOne.newExportFolder()
+                try await open(input: try await CaptureOne.exportFull(to: editFolder), source: source,
+                               workFolder: editFolder, selection: selection)
+            }
             timings["Open (\(source.label.lowercased()), measure, first preview)"] = ContinuousClock.now - openStarted
             status = note ?? (source == .raw ? image?.whiteBalanceNote : "Edits made in Capture One after opening need Open again")
         } catch {
@@ -192,7 +210,13 @@ final class BridgeModel {
         // Capture One exports the white balance reference while the helper decodes the raw.
         let reference = source == .raw ? startWhiteBalanceReference(in: workFolder) : nil
         // A raw's first original is its neutral development: the white balance match measures it (WhiteBalanceMatch.swift).
-        let (_, reply) = try await engine.request(originalCommand(input: input, whiteBalance: source == .raw ? .neutral : nil))
+        let reply: JSONValue
+        do {
+            (_, reply) = try await engine.request(originalCommand(input: input, whiteBalance: source == .raw ? .neutral : nil))
+        } catch let error as EngineError where source == .raw {
+            reference?.export.cancel()
+            throw RawUnreadable(message: error.message)
+        }
         original = try loadFrame(reply)
         let previewLongEdge = Double(max(reply["width"].int, reply["height"].int))
         // The reply is the capped preview frame; the file's header has the full size.
