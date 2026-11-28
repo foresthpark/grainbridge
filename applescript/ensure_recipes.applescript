@@ -44,8 +44,9 @@ on ensureRecipe(doc, recipeName, isProxy, exportFolder)
 			set scaling unit of r to percent
 			set primary scaling value of r to 100
 		end if
-		set root folder type of r to custom location
+		-- The folder first: Capture One keeps "output location" when the type is set before a valid folder (2026-11-28).
 		set root folder location of r to exportFolder
+		set root folder type of r to custom location
 		set output sub folder of r to ""
 
 		if (output format of r as text) is not "TIFF" then set problems to problems & "MISMATCH " & recipeName & " format" & linefeed

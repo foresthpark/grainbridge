@@ -8,7 +8,8 @@ extension BridgeModel {
 
     /// What the thumbnails depend on besides the film: when it changes they are redrawn.
     struct ThumbnailKey: Equatable {
-        let export: URL
+        let input: URL
+        let whiteBalance: WhiteBalance?
         let ev: Double
         let exposureEV: Double
         let formatLongEdgeMM: Double
@@ -19,7 +20,7 @@ extension BridgeModel {
     /// A newer call (or a new image) stops an older run between films.
     func renderThumbnails() async {
         guard let current = image, let catalog, let engine, let ev = current.lockedEV[look.metering] else { return }
-        let key = ThumbnailKey(export: current.export, ev: ev, exposureEV: look.exposureEV,
+        let key = ThumbnailKey(input: current.input, whiteBalance: current.whiteBalance, ev: ev, exposureEV: look.exposureEV,
                                formatLongEdgeMM: look.formatLongEdgeMM, grainActive: look.grainActive)
         guard key != thumbnailKey else { return }
         thumbnailKey = key

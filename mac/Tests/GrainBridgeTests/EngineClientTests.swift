@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import XCTest
-@testable import FilmBridge
+@testable import GrainBridge
 
 /// A stand-in helper: answers each JSON line with its command and id, sleeps on "slow",
 /// reports the protocol from its first argument, and exits on "crash".

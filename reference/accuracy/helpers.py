@@ -1,6 +1,6 @@
 """Shared pieces of the accuracy suite: the helper process, test inputs, and both engines' renders.
 
-The helper gets the exact params the Swift app sends (mac/Tests/FilmBridgeTests/Fixtures/parity-params-*.json,
+The helper gets the exact params the Swift app sends (mac/Tests/GrainBridgeTests/Fixtures/parity-params-*.json,
 which LookTests checks against Look.swift). Inputs are made from the raws in test_raws/ with rawpy, so the suite
 does not depend on Capture One; both engines read the same file, so the decode itself does not matter.
 """
@@ -25,9 +25,9 @@ from spektrafilm.utils.autoexposure import measure_autoexposure_ev
 
 REPO = Path(__file__).resolve().parents[2]
 # The helper build under test; `just accuracy-engine-diff` points these at a candidate build and its data.
-HELPER = Path(os.environ.get("FILMBRIDGE_HELPER", REPO / "vendor/negs/target/release/spektrafilm-native"))
-DATA = Path(os.environ.get("FILMBRIDGE_DATA", REPO / "vendor/negs/data"))
-FIXTURES = REPO / "mac/Tests/FilmBridgeTests/Fixtures"
+HELPER = Path(os.environ.get("GRAINBRIDGE_HELPER", REPO / "vendor/negs/target/release/spektrafilm-native"))
+DATA = Path(os.environ.get("GRAINBRIDGE_DATA", REPO / "vendor/negs/data"))
+FIXTURES = REPO / "mac/Tests/GrainBridgeTests/Fixtures"
 LOCKFILE = REPO / "reference/uv.lock"
 INPUTS = REPO / "test_raws/parity-inputs"
 REFERENCE_CACHE = REPO / "test_raws/parity-cache"

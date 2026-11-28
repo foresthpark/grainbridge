@@ -12,6 +12,9 @@ struct RenderRecord: Codable, Equatable {
     /// The engine build that rendered it; a different one may give a slightly different result.
     let engine: String
     let created: Date
+    /// Raw or Capture One edit, and the raw's matched white balance. Nil in records made before 2026-11-28.
+    var developedFrom: ImageSource? = nil
+    var whiteBalance: WhiteBalance? = nil
 }
 
 /// A JSON list in Application Support. Results are found by the path Capture One reports for them.
@@ -19,12 +22,12 @@ struct RenderRecord: Codable, Equatable {
 struct RenderRecords {
     static var defaultFile: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Film Bridge/renders.json")
+            .appendingPathComponent("Grain Bridge/renders.json")
     }
 
     /// The pinned Negs commit, written into Info.plist by make_app.sh. "dev" under swift test.
     static var currentEngine: String {
-        Bundle.main.object(forInfoDictionaryKey: "FilmBridgeEngine") as? String ?? "dev"
+        Bundle.main.object(forInfoDictionaryKey: "GrainBridgeEngine") as? String ?? "dev"
     }
 
     let file: URL

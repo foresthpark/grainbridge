@@ -2,25 +2,27 @@ import AppKit
 import SwiftUI
 
 @main
-struct FilmBridgeApp: App {
+struct GrainBridgeApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = BridgeModel()
 
     var body: some Scene {
-        Window("Film Bridge", id: "main") {
+        Window("Grain Bridge", id: "main") {
             ContentView(model: model)
                 .frame(minWidth: 1000, minHeight: 640)
                 .task { await model.start() }
-                // Capture One's Scripts menu sends filmbridge://open-selected (just install-c1-script).
-                // Its right-click Open With hands over the original file instead: that image is the selection,
-                // and opening the selection exports it with the user's edits, so the file itself is not used.
+                // Capture One's Scripts menu sends grainbridge://open-selected?source=raw or ?source=edit
+                // (just install-c1-script). Its right-click Open With hands over the original file instead: that
+                // image is the selection, so it opens with the default source from Settings.
                 .onOpenURL { url in
                     switch url.isFileURL ? "open-selected" : url.host {
                     case "open-selected":
                         NSApp.activate()
+                        let source = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                            .first { $0.name == "source" }?.value.flatMap(ImageSource.init)
                         Task {
                             await model.start()
-                            await model.openSelected()
+                            await model.openSelected(source: source)
                         }
                     case "apply":
                         Task { await model.quickApply(url: url) }
@@ -38,14 +40,15 @@ struct FilmBridgeApp: App {
                 Button("Copy diagnostics") { Task { await model.copyDiagnostics() } }
             }
             CommandGroup(replacing: .appInfo) {
-                Button("About Film Bridge", action: showAbout)
+                Button("About Grain Bridge", action: showAbout)
                 Button("Show licences") {
                     if let folder = Bundle.main.resourceURL?.appendingPathComponent("licenses") { NSWorkspace.shared.open(folder) }
                 }
             }
         }
+        Settings { SettingsView() }
         // Quick apply from the menu bar: a preset on the selection, without using the window.
-        MenuBarExtra("Film Bridge", systemImage: "camera.filters") {
+        MenuBarExtra("Grain Bridge", systemImage: "camera.filters") {
             if model.isBatchRunning {
                 Text(model.batch.first { if case .working = $0.state { true } else { false } }?.variant.name ?? "Applying")
                 Button("Cancel remaining") { model.cancelBatch() }
@@ -81,10 +84,10 @@ private func showAbout() {
     GPU engine: Negs by Noah Haasis, with contributions from yosoyelchris, built on spektrafilm-rs by turbasvin (GPL-3.0).
     Additional film profiles: Negs-built profiles by Noah Haasis; Fotufilm profiles by MUAStudio Inc. (both CC BY-SA 4.0).
     Raw decoding: rawler and LibRaw (LGPL-2.1; LibRaw also CDDL-1.0).
-    Film Bridge is free software under the GPL-3.0. Licence texts: Film Bridge > Show licences.
+    Grain Bridge is free software under the GPL-3.0. Licence texts: Grain Bridge > Show licences.
     """
     NSApp.orderFrontStandardAboutPanel(options: [
-        .applicationName: "Film Bridge",
+        .applicationName: "Grain Bridge",
         .credits: NSAttributedString(string: credits, attributes: [.font: NSFont.systemFont(ofSize: 11)]),
     ])
 }

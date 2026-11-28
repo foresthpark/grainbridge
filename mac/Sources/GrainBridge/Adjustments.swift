@@ -14,6 +14,19 @@ struct Adjustments: View {
 
     var body: some View {
         Form {
+            if let image = model.image {
+                // Opens the image selected in Capture One again from the other source.
+                Picker("Develop from", selection: Binding(get: { image.source },
+                                                          set: { source in Task { await model.openSelected(source: source) } })) {
+                    ForEach(ImageSource.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .disabled(model.isOpening || model.isApplying)
+                if let note = image.whiteBalanceNote {
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+
             if model.look.paper != nil, let catalog = model.catalog, let film = catalog.stock(model.look.film) {
                 Picker("Print paper", selection: $model.look.paper) {
                     ForEach(catalog.papers(for: film)) { Text($0.name).tag(Optional($0.id)) }

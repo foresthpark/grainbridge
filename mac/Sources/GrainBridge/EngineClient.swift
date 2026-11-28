@@ -17,9 +17,9 @@ struct EnginePaths {
 
     static func locate(environment env: [String: String] = ProcessInfo.processInfo.environment,
                        bundle: Bundle = .main) throws -> EnginePaths {
-        let helper = env["FILMBRIDGE_HELPER"].map(URL.init(fileURLWithPath:))
+        let helper = env["GRAINBRIDGE_HELPER"].map(URL.init(fileURLWithPath:))
             ?? bundle.executableURL!.deletingLastPathComponent().appendingPathComponent("spektrafilm-native")
-        let data = env["FILMBRIDGE_DATA"].map(URL.init(fileURLWithPath:))
+        let data = env["GRAINBRIDGE_DATA"].map(URL.init(fileURLWithPath:))
             ?? bundle.resourceURL!.appendingPathComponent("negs-data")
         guard FileManager.default.isExecutableFile(atPath: helper.path) else {
             throw EngineError(message: "The image engine is missing at \(helper.path). Rebuild the app with just app.")
@@ -38,7 +38,7 @@ final class EngineClient: @unchecked Sendable {
 
     let paths: EnginePaths
     private let logURL: URL
-    private let queue = DispatchQueue(label: "studio.doubletree.filmbridge.engine", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "studio.doubletree.grainbridge.engine", qos: .userInitiated)
     private let lock = NSLock()
     private var process: Process?
     private var stopped = false
@@ -50,7 +50,7 @@ final class EngineClient: @unchecked Sendable {
     /// The newest ticket per slot. Previews and loupe crops replace only their own kind.
     private var latestTickets: [String: Int] = [:]
 
-    init(paths: EnginePaths, logURL: URL = FileManager.default.temporaryDirectory.appendingPathComponent("film-bridge-engine.log")) {
+    init(paths: EnginePaths, logURL: URL = FileManager.default.temporaryDirectory.appendingPathComponent("grain-bridge-engine.log")) {
         self.paths = paths
         self.logURL = logURL
     }

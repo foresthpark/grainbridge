@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import XCTest
-@testable import FilmBridge
+@testable import GrainBridge
 
 @MainActor
 final class BridgeModelTests: XCTestCase {
@@ -10,13 +10,13 @@ final class BridgeModelTests: XCTestCase {
     private var directory: URL!
     /// An emptied store per test, so a look saved by one run never leaks into the next or into the app.
     private var defaults: UserDefaults!
-    private static let suiteName = "film-bridge-tests"
+    private static let suiteName = "grain-bridge-tests"
 
     override func setUpWithError() throws {
         let helper = repo.appendingPathComponent("vendor/negs/target/release/spektrafilm-native")
         try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: helper.path), "helper not built")
-        setenv("FILMBRIDGE_HELPER", helper.path, 1)
-        setenv("FILMBRIDGE_DATA", repo.appendingPathComponent("vendor/negs/data").path, 1)
+        setenv("GRAINBRIDGE_HELPER", helper.path, 1)
+        setenv("GRAINBRIDGE_DATA", repo.appendingPathComponent("vendor/negs/data").path, 1)
         defaults = UserDefaults(suiteName: Self.suiteName)
         defaults.removePersistentDomain(forName: Self.suiteName)
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("model-tests-\(UUID().uuidString)")
@@ -67,7 +67,7 @@ final class BridgeModelTests: XCTestCase {
         let selection = Selection(documentName: "test", isSession: true, capturesFolder: nil, imagePath: export,
                                   variantName: "photo", cropFraction: 1)
 
-        try await model.open(export: export, selection: selection)
+        try await model.open(input: export, source: .captureOneEdit, workFolder: workFolder(), selection: selection)
         let image = try XCTUnwrap(model.image)
         XCTAssertEqual(image.width, 3000)
         XCTAssertEqual(model.original?.width, 3000)
@@ -127,7 +127,7 @@ final class BridgeModelTests: XCTestCase {
         let loupeCommand = model.renderCommand(look: model.look, image: image, outputSpace: "sRGB", loupe: loupe)
         XCTAssertEqual(loupeCommand["params"]?["camera.film_format_mm"].double ?? .nan, 36 * Double(Loupe.side) / 3000, accuracy: 1e-9)
         model.hideLoupe()
-        XCTAssertFalse(FileManager.default.fileExists(atPath: loupe.input.path), "the crop is deleted with the loupe")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: try XCTUnwrap(loupe.crop).path), "the crop is deleted with the loupe")
 
         // Snapshots: pinned looks render for the grid, restore on click and come back with the image.
         model.look.film = "kodak_portra_400"
@@ -242,7 +242,7 @@ final class BridgeModelTests: XCTestCase {
             let url = directory.appendingPathComponent("\(item.name).tif")
             try writeTIFF(to: url, width: item.width, height: item.height, bits: item.bits, alpha: item.alpha, profile: item.profile)
             do {
-                try await model.open(export: url, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+                try await model.open(input: url, source: .captureOneEdit, workFolder: workFolder(), selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
                                                                      imagePath: url, variantName: item.name, cropFraction: 1))
                 XCTAssertEqual(model.image?.width, item.width, item.name)
                 XCTAssertNotNil(model.preview, item.name)
@@ -269,18 +269,18 @@ final class BridgeModelTests: XCTestCase {
 
     /// The engine dying between renders shows an error at most once, then the next change renders again.
     func testRecoversWhenTheEngineDies() async throws {
-        // A private copy of the helper, so killing it never touches a running Film Bridge.
+        // A private copy of the helper, so killing it never touches a running Grain Bridge.
         let helper = directory.appendingPathComponent("spektrafilm-native")
-        try FileManager.default.copyItem(atPath: ProcessInfo.processInfo.environment["FILMBRIDGE_HELPER"]!, toPath: helper.path)
-        let shared = ProcessInfo.processInfo.environment["FILMBRIDGE_HELPER"]!
-        setenv("FILMBRIDGE_HELPER", helper.path, 1)
-        defer { setenv("FILMBRIDGE_HELPER", shared, 1) }
+        try FileManager.default.copyItem(atPath: ProcessInfo.processInfo.environment["GRAINBRIDGE_HELPER"]!, toPath: helper.path)
+        let shared = ProcessInfo.processInfo.environment["GRAINBRIDGE_HELPER"]!
+        setenv("GRAINBRIDGE_HELPER", helper.path, 1)
+        defer { setenv("GRAINBRIDGE_HELPER", shared, 1) }
         let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
         let export = directory.appendingPathComponent("photo.tif")
         try writeGradientTIFF(to: export, width: 1200, height: 800)
-        try await model.open(export: export, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+        try await model.open(input: export, source: .captureOneEdit, workFolder: workFolder(), selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
                                                                   imagePath: export, variantName: "photo", cropFraction: 1))
         let before = try XCTUnwrap(model.preview)
 
@@ -298,15 +298,15 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(model.preview) === before, "a new frame was rendered by the restarted engine")
     }
 
-    /// Edit-to-frame times on a 30 MP image (target under 150 ms, plan 0g). Opt in with FILMBRIDGE_MEASURE=1.
+    /// Edit-to-frame times on a 30 MP image (target under 150 ms, plan 0g). Opt in with GRAINBRIDGE_MEASURE=1.
     func testMeasurePreviewTimes() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_MEASURE"] == "1", "measurement not enabled")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GRAINBRIDGE_MEASURE"] == "1", "measurement not enabled")
         let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
         let export = directory.appendingPathComponent("photo.tif")
         try writeGradientTIFF(to: export, width: 6720, height: 4480)
-        try await model.open(export: export, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+        try await model.open(input: export, source: .captureOneEdit, workFolder: workFolder(), selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
                                                                   imagePath: export, variantName: "photo", cropFraction: 1))
         func time(_ label: String, _ change: () async -> Void) async {
             var samples: [Duration] = []
@@ -328,15 +328,15 @@ final class BridgeModelTests: XCTestCase {
     }
 
     /// Open, loupe and Apply's render and save on a large TIFF, without Capture One.
-    /// Opt in with FILMBRIDGE_LARGE_TIFF=<path to a full-size 16-bit ProPhoto TIFF>.
+    /// Opt in with GRAINBRIDGE_LARGE_TIFF=<path to a full-size 16-bit ProPhoto TIFF>.
     func testLargeImageOpenLoupeAndApply() async throws {
-        guard let large = ProcessInfo.processInfo.environment["FILMBRIDGE_LARGE_TIFF"] else { throw XCTSkip("large image test not enabled") }
+        guard let large = ProcessInfo.processInfo.environment["GRAINBRIDGE_LARGE_TIFF"] else { throw XCTSkip("large image test not enabled") }
         let path = URL(fileURLWithPath: large)
         let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
         var started = ContinuousClock.now
-        try await model.open(export: path, selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+        try await model.open(input: path, source: .captureOneEdit, workFolder: workFolder(), selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
                                                                 imagePath: path, variantName: "large", cropFraction: 1))
         let image = try XCTUnwrap(model.image)
         print("LARGE open \(image.width)x\(image.height) in \(ContinuousClock.now - started)")
@@ -362,11 +362,11 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(saved.bitsPerComponent, 16)
     }
 
-    /// Batch through a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and FILMBRIDGE_BATCH_IDS="1 2"
+    /// Batch through a running Capture One. Opt in with GRAINBRIDGE_LIVE_C1=1 and GRAINBRIDGE_BATCH_IDS="1 2"
     /// (variant ids in the throwaway document's current collection). Adds one result per id.
     func testLiveBatch() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
-        let ids = try XCTUnwrap(ProcessInfo.processInfo.environment["FILMBRIDGE_BATCH_IDS"]?.split(separator: " ").map(String.init))
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GRAINBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
+        let ids = try XCTUnwrap(ProcessInfo.processInfo.environment["GRAINBRIDGE_BATCH_IDS"]?.split(separator: " ").map(String.init))
         try await CaptureOne.select(ids)
         let selection = try await CaptureOne.selectedVariants()
         XCTAssertEqual(selection.map(\.id), ids)
@@ -385,10 +385,10 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(after.map(\.id), ids, "the starting selection is restored")
     }
 
-    /// Open and Apply through a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and
-    /// FILMBRIDGE_APPLESCRIPT; only on the throwaway documents, because it adds an image.
+    /// Open and Apply through a running Capture One. Opt in with GRAINBRIDGE_LIVE_C1=1 and
+    /// GRAINBRIDGE_APPLESCRIPT; only on the throwaway documents, because it adds an image.
     func testLiveOpenAndApply() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GRAINBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
         let selection = try await CaptureOne.selection()
         try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains((selection.documentName as NSString).deletingPathExtension),
                           "open a throwaway document") // sessions report "c1-spike.cosessiondb"
@@ -427,6 +427,13 @@ final class BridgeModelTests: XCTestCase {
             "limit_preview": .bool(false), "preview_path": .string(directory.appendingPathComponent("check.rgba").path),
         ])
         return reply["film_histogram.ev"].double
+    }
+
+    /// A new work folder inside the test directory, as BridgeModel.openSelected makes one per open.
+    private func workFolder() throws -> URL {
+        let folder = directory.appendingPathComponent("work-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
     }
 
     private func writeGradientTIFF(to url: URL, width: Int, height: Int) throws {

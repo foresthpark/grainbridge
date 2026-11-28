@@ -25,6 +25,7 @@ tell application "Capture One"
 		set report to report & "  image_dimensions: " & ((item 1 of dims) as text) & "x" & ((item 2 of dims) as text) & linefeed
 		try
 			set report to report & "  crop_size: " & ((crop width of v) as text) & "x" & ((crop height of v) as text) & linefeed
+			set report to report & "  crop: " & ((crop centerX of v) as text) & "," & ((crop centerY of v) as text) & "," & ((crop width of v) as text) & "," & ((crop height of v) as text) & linefeed
 		end try
 		try
 			set report to report & "  film_curve: " & (film curve of adjustments of v) & linefeed

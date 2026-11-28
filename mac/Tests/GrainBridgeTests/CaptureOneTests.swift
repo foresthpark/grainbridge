@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import FilmBridge
+@testable import GrainBridge
 
 final class CaptureOneTests: XCTestCase {
     /// get_context output recorded by the Phase 0f probe on the throwaway catalog.
@@ -86,10 +86,10 @@ final class CaptureOneTests: XCTestCase {
         XCTAssertEqual(CaptureOne.freeName(in: folder, base: "a_sf_x").lastPathComponent, "a_sf_x_3.tif")
     }
 
-    /// Against a running Capture One. Opt in with FILMBRIDGE_LIVE_C1=1 and FILMBRIDGE_APPLESCRIPT,
+    /// Against a running Capture One. Opt in with GRAINBRIDGE_LIVE_C1=1 and GRAINBRIDGE_APPLESCRIPT,
     /// and only on the throwaway documents, because it exports and imports a file.
     func testLiveExportAndPlace() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["FILMBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GRAINBRIDGE_LIVE_C1"] == "1", "live Capture One test not enabled")
         let selection = try await CaptureOne.selection()
         try XCTSkipUnless(["c1-spike", "c1-spike-catalog"].contains((selection.documentName as NSString).deletingPathExtension),
                           "open a throwaway document, not \(selection.documentName)")

@@ -6,7 +6,7 @@ extension BridgeModel {
     func diagnostics(captureOne: String?) -> String {
         let app = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         var lines = [
-            "Film Bridge \(app), engine \(RenderRecords.currentEngine)",
+            "Grain Bridge \(app), engine \(RenderRecords.currentEngine)",
             "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
             "Capture One: \(captureOne ?? "not running")",
             "Render backend: \(backend ?? "not used yet")",

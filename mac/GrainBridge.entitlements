@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- The hardened runtime blocks Apple Events unless this is set; Film Bridge drives Capture One with them. -->
+	<!-- The hardened runtime blocks Apple Events unless this is set; Grain Bridge drives Capture One with them. -->
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>
 </dict>

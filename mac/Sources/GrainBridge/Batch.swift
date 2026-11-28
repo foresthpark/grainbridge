@@ -56,10 +56,10 @@ extension BridgeModel {
             do {
                 try await CaptureOne.select([batch[index].id])
                 look = batchLook
-                let previousExport = image?.export
+                let previousOpen = image?.workFolder
                 await openSelected()
-                // A Film Bridge result opens as a re-edit (look restored, nothing exported), so it is skipped.
-                guard let image, image.export != previousExport, errorMessage == nil else {
+                // A Grain Bridge result opens as a re-edit (look restored, nothing exported), so it is skipped.
+                guard let image, image.workFolder != previousOpen, errorMessage == nil else {
                     throw EngineError(message: errorMessage ?? status ?? "Could not open")
                 }
                 if policy == .shared {
@@ -94,7 +94,7 @@ extension BridgeModel {
         return "The batch needs about \(format.string(fromByteCount: needed)) and \(format.string(fromByteCount: free)) is free."
     }
 
-    /// A system notification when Film Bridge is in the background, since quick apply runs without the window.
+    /// A system notification when Grain Bridge is in the background, since quick apply runs without the window.
     private func notifyBatchFinished() {
         let done = batch.filter { if case .done = $0.state { true } else { false } }.count
         let failed = batch.filter { if case .failed = $0.state { true } else { false } }.count
@@ -102,7 +102,7 @@ extension BridgeModel {
         // UNUserNotificationCenter needs an app bundle; swift test has none.
         guard Bundle.main.bundleURL.pathExtension == "app", !NSApp.isActive else { return }
         let content = UNMutableNotificationContent()
-        content.title = failed > 0 ? "Film Bridge finished with errors" : "Film Bridge finished"
+        content.title = failed > 0 ? "Grain Bridge finished with errors" : "Grain Bridge finished"
         content.body = status ?? ""
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert]) { granted, _ in

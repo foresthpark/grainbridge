@@ -1,5 +1,6 @@
 // Port of app/src-tauri/src/c1.rs. Runs the scripts in applescript/ through osascript. The originals are in commit ebfb0c9.
 import AppKit
+import CoreGraphics
 import Foundation
 
 /// What Capture One reports about the selected variant.
@@ -11,6 +12,8 @@ struct Selection: Equatable {
     let variantName: String
     /// Crop long edge divided by uncropped long edge. Grain and halation are sized from this (HANDOFF 6f).
     let cropFraction: Double
+    /// The crop as fractions of the uncropped image, from the top left; nil when Capture One did not report it.
+    var cropRect: CGRect? = nil
 }
 
 /// One of several selected variants, for batch apply.
@@ -23,12 +26,14 @@ struct SelectedVariant: Equatable, Identifiable {
 
 enum CaptureOne {
     static let fullRecipe = "spektrafilm full"
+    /// 2000 px on the long edge, same 16-bit ProPhoto Linear Response export: the white balance match's reference.
+    static let proxyRecipe = "spektrafilm proxy"
     static let exportTimeout: Duration = .seconds(120)
     static let pollInterval: Duration = .milliseconds(250)
 
-    /// The scripts ship in the bundle's Resources; FILMBRIDGE_APPLESCRIPT overrides it for tests.
+    /// The scripts ship in the bundle's Resources; GRAINBRIDGE_APPLESCRIPT overrides it for tests.
     static var scriptFolder: URL {
-        ProcessInfo.processInfo.environment["FILMBRIDGE_APPLESCRIPT"].map(URL.init(fileURLWithPath:))
+        ProcessInfo.processInfo.environment["GRAINBRIDGE_APPLESCRIPT"].map(URL.init(fileURLWithPath:))
             ?? Bundle.main.resourceURL!.appendingPathComponent("applescript")
     }
 
@@ -62,7 +67,20 @@ enum CaptureOne {
                          capturesFolder: field("captures_folder").map { URL(fileURLWithPath: $0, isDirectory: true) },
                          imagePath: URL(fileURLWithPath: imagePath),
                          variantName: field("variant") ?? "",
-                         cropFraction: cropFraction)
+                         cropFraction: cropFraction,
+                         cropRect: cropRect(field("crop"), image: field("image_dimensions")))
+    }
+
+    /// Capture One's crop {centerX, centerY, width, height} in pixels with a bottom-left origin, as fractions of
+    /// the image from the top left. UNVERIFIED for rotated (portrait) raws: checked live in step 3.
+    static func cropRect(_ crop: String?, image: String?) -> CGRect? {
+        let values = crop?.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) } ?? []
+        let size = image?.split(separator: "x").compactMap { Double($0) } ?? []
+        guard values.count == 4, size.count == 2, size[0] > 0, size[1] > 0 else { return nil }
+        let (centerX, centerY, width, height) = (values[0], values[1], values[2], values[3])
+        let rect = CGRect(x: (centerX - width / 2) / size[0], y: 1 - (centerY + height / 2) / size[1],
+                          width: width / size[0], height: height / size[1])
+        return rect.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
     }
 
     static func selectedVariants() async throws -> [SelectedVariant] {
@@ -95,10 +113,15 @@ enum CaptureOne {
     /// Exports the selected variant at full resolution through a Linear Response clone into `folder`,
     /// which must be new and empty: the first finished `.tif` in it is taken as the export.
     static func exportFull(to folder: URL) async throws -> URL {
+        try await export(recipe: fullRecipe, to: folder)
+    }
+
+    /// The same export through `recipe` (full or proxy).
+    static func export(recipe: String, to folder: URL) async throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let recipes = try await runScript("ensure_recipes", [folder.path, "full"])
+        let recipes = try await runScript("ensure_recipes", recipe == fullRecipe ? [folder.path, "full"] : [folder.path])
         guard recipes == "ok" else { throw EngineError(message: "Capture One recipe settings did not apply:\n\(recipes)") }
-        let job = try await runScript("export_selected", [fullRecipe])
+        let job = try await runScript("export_selected", [recipe])
         if job.hasPrefix("ERROR:") {
             if job.contains("Invalid process output folder") {
                 // Seen on a new catalog: its own output folder is an unset relative path, and Capture One
@@ -116,7 +139,7 @@ enum CaptureOne {
 
     /// Puts the rendered TIFF where Capture One shows it, as `<stem>_sf_<film>.tif`. Never overwrites a file.
     /// Sessions: saved in the session's Capture folder, then Capture One is made to index it.
-    /// Catalogs: stage in ~/Pictures/Film Bridge and import; Capture One copies it into the library
+    /// Catalogs: stage in ~/Pictures/Grain Bridge and import; Capture One copies it into the library
     /// by the catalog's import settings (next to the source, by date, on the throwaway catalog).
     static func placeResult(_ rendered: URL, for selection: Selection, film: String) async throws -> URL {
         let fm = FileManager.default
@@ -144,11 +167,17 @@ enum CaptureOne {
         return importedURL
     }
 
+    /// Puts `rect` (fractions of the frame, top-left origin) on the image at `path` as its Capture One crop.
+    static func setCrop(_ rect: CGRect, on path: URL) async throws {
+        let result = try await runScript("set_crop", [path.path] + [rect.minX, rect.minY, rect.width, rect.height].map { String(Double($0)) })
+        guard result == "ok" else { throw EngineError(message: "Capture One could not crop \(path.lastPathComponent):\(result.dropFirst(6))") }
+    }
+
     /// Capture One refuses temporary folders (/private/tmp, /var/folders) as a recipe location and quietly
     /// keeps its own, so exports go under the app's Caches folder, one new subfolder per export.
     static var exportsFolder: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("studio.doubletree.filmbridge/exports", isDirectory: true)
+            .appendingPathComponent("studio.doubletree.grainbridge/exports", isDirectory: true)
     }
 
     static func newExportFolder() -> URL {
@@ -156,7 +185,7 @@ enum CaptureOne {
     }
 
     static var stagingFolder: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/Film Bridge", isDirectory: true)
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/Grain Bridge", isDirectory: true)
     }
 
     static func freeName(in folder: URL, base: String) -> URL {
@@ -205,7 +234,7 @@ enum CaptureOne {
             guard process.terminationStatus == 0 else {
                 let message = String(decoding: stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
                 if message.contains("-1743") || message.contains("not allowed") {
-                    throw EngineError(message: "Allow Film Bridge to control Capture One in System Settings > Privacy & Security > Automation")
+                    throw EngineError(message: "Allow Grain Bridge to control Capture One in System Settings > Privacy & Security > Automation")
                 }
                 throw EngineError(message: "Capture One script \(name) failed: \(message)")
             }

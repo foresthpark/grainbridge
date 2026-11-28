@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import XCTest
-@testable import FilmBridge
+@testable import GrainBridge
 
 final class LoupeTests: XCTestCase {
     /// The crop the helper renders must be the export's own 16-bit pixels, uncompressed, and inside the frame.

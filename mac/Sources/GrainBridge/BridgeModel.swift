@@ -15,13 +15,24 @@ final class BridgeModel {
 
     struct OpenImage {
         let selection: Selection
-        let export: URL
+        let source: ImageSource
+        /// What the helper reads: the original raw (read only, never written or deleted; CLAUDE.md
+        /// non-negotiable 6) or the Capture One export inside `workFolder`.
+        let input: URL
+        /// Ours: exports, results and loupe crops for this image. The only folder deleted when it closes.
+        let workFolder: URL
         let name: String
         let width: Int
         let height: Int
         /// Long edge of the helper's capped preview frame; interactive scales are relative to it.
         let previewLongEdge: Double
         var lockedEV: [Metering: Double] = [:]
+        /// The raw's white balance matched to Capture One's, as helper params (raw only; nil means as shot).
+        var whiteBalance: WhiteBalance?
+        var whiteBalanceNote: String?
+
+        /// Grain and halation scale by the developed frame's share of the full frame. A raw develops whole.
+        var cropFraction: Double { source == .raw ? 1 : selection.cropFraction }
     }
 
     private(set) var catalog: Catalog?
@@ -58,11 +69,17 @@ final class BridgeModel {
     /// The export decoded once for cutting loupe crops. Freed when another image opens.
     var exportPixels: CGImage?
 
+    /// The white balance match's links to Capture One. Tests replace them, so they never touch a real document.
+    var isCaptureOneRunning: () -> Bool = { CaptureOne.isRunning }
+    var exportWhiteBalanceReference: (URL) async throws -> URL = { folder in
+        try await CaptureOne.export(recipe: CaptureOne.proxyRecipe, to: folder)
+    }
+
     /// Where the last look is kept between launches.
     let defaults: UserDefaults
 
     private(set) var engine: EngineClient?
-    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("film-bridge-\(UUID().uuidString)")
+    let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("grain-bridge-\(UUID().uuidString)")
     private var frameCounter = 0
 
     /// How each applied result was made, for re-edit.
@@ -89,6 +106,7 @@ final class BridgeModel {
     }
 
     private func startEngine() async {
+        EarlierNamesMigration.run(defaults: defaults)
         try? FileManager.default.removeItem(at: CaptureOne.exportsFolder)
         do {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -108,52 +126,81 @@ final class BridgeModel {
         try? FileManager.default.removeItem(at: scratch)
     }
 
-    /// Exports the image selected in Capture One at full resolution and shows it.
-    func openSelected() async {
+    /// Opens the image selected in Capture One from `source` (the Settings default when nil) and shows it.
+    func openSelected(source requested: ImageSource? = nil) async {
         guard !isOpening, !isApplying, !isPlacing else { return }
         isOpening = true
         errorMessage = nil
         defer { isOpening = false }
         let openStarted = ContinuousClock.now
         do {
-            status = "Exporting from Capture One"
+            status = "Reading the selection in Capture One"
             let selection = try await CaptureOne.selection()
             if let record = records.record(forOutput: selection.imagePath) {
                 restore(record)
                 return
             }
-            if let previous = image { try? FileManager.default.removeItem(at: previous.export.deletingLastPathComponent()) }
-            image = nil
-            thumbnails = [:]
-            thumbnailKey = nil
-            hideLoupe()
-            exportPixels = nil
-            let export = try await CaptureOne.exportFull(to: CaptureOne.newExportFolder())
-            try await open(export: export, selection: selection)
-            timings["Open (export, measure, first preview)"] = ContinuousClock.now - openStarted
-            status = "Edits made in Capture One after opening need Open again"
+            var source = requested ?? ImageSource.preferred(in: defaults)
+            var note: String?
+            if source == .raw && !ImageSource.isRaw(selection.imagePath) {
+                source = .captureOneEdit
+                note = "\(selection.imagePath.lastPathComponent) is not a raw file, so it opens from its Capture One edit."
+            }
+            closeImage()
+            let workFolder = CaptureOne.newExportFolder()
+            let input: URL
+            switch source {
+            case .raw:
+                try FileManager.default.createDirectory(at: workFolder, withIntermediateDirectories: true)
+                input = selection.imagePath
+            case .captureOneEdit:
+                status = "Exporting from Capture One"
+                input = try await CaptureOne.exportFull(to: workFolder)
+            }
+            try await open(input: input, source: source, workFolder: workFolder, selection: selection)
+            timings["Open (\(source.label.lowercased()), measure, first preview)"] = ContinuousClock.now - openStarted
+            status = note ?? (source == .raw ? image?.whiteBalanceNote : "Edits made in Capture One after opening need Open again")
         } catch {
             status = nil
             errorMessage = error.localizedDescription
         }
     }
 
-    /// Opens an exported TIFF: locks the EV, renders the original and the first preview.
-    func open(export: URL, selection: Selection) async throws {
+    /// The white balance match's result for the image opened into `workFolder`, ignored if another image is open now.
+    func setWhiteBalance(_ balance: WhiteBalance?, note: String, original frame: CGImage, workFolder: URL) {
+        guard image?.workFolder == workFolder else { return }
+        image?.whiteBalance = balance
+        image?.whiteBalanceNote = note
+        original = frame
+    }
+
+    /// Forgets the open image and deletes its work folder (never the source raw).
+    func closeImage() {
+        if let previous = image { try? FileManager.default.removeItem(at: previous.workFolder) }
+        image = nil
+        thumbnails = [:]
+        thumbnailKey = nil
+        hideLoupe()
+        exportPixels = nil
+    }
+
+    /// Opens a raw or an exported TIFF: locks the EV, renders the original and the first preview.
+    func open(input: URL, source: ImageSource, workFolder: URL, selection: Selection) async throws {
         guard let engine, let catalog else { throw EngineError(message: "The image engine is not running") }
         look = try look.validated(in: catalog)
         status = "Measuring exposure"
-        let (_, reply) = try await engine.request(originalCommand(export: export))
+        // Capture One exports the white balance reference while the helper decodes the raw.
+        let reference = source == .raw ? startWhiteBalanceReference(in: workFolder) : nil
+        // A raw's first original is its neutral development: the white balance match measures it (WhiteBalanceMatch.swift).
+        let (_, reply) = try await engine.request(originalCommand(input: input, whiteBalance: source == .raw ? .neutral : nil))
         original = try loadFrame(reply)
         let previewLongEdge = Double(max(reply["width"].int, reply["height"].int))
-        // The reply is the capped preview frame; the export's own header has the full size.
-        let properties = CGImageSourceCreateWithURL(export as CFURL, nil)
-            .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
-        image = OpenImage(selection: selection, export: export,
-                          name: selection.variantName.isEmpty ? export.deletingPathExtension().lastPathComponent : selection.variantName,
-                          width: properties?[kCGImagePropertyPixelWidth] as? Int ?? reply["width"].int,
-                          height: properties?[kCGImagePropertyPixelHeight] as? Int ?? reply["height"].int,
-                          previewLongEdge: previewLongEdge)
+        // The reply is the capped preview frame; the file's header has the full size.
+        let size = displaySize(of: input) ?? (reply["width"].int, reply["height"].int)
+        image = OpenImage(selection: selection, source: source, input: input, workFolder: workFolder,
+                          name: selection.variantName.isEmpty ? input.deletingPathExtension().lastPathComponent : selection.variantName,
+                          width: size.width, height: size.height, previewLongEdge: previewLongEdge)
+        if source == .raw, let neutral = original { await matchWhiteBalance(neutral: neutral, reference: reference) }
         try await lockExposure()
         await renderPreview()
         await loadSnapshots()
@@ -186,13 +233,22 @@ final class BridgeModel {
     /// The one place to change if the EV should come from somewhere else.
     func lockExposure(for measured: Look? = nil) async throws {
         let target = measured ?? look
-        guard let current = image, current.lockedEV[target.metering] == nil, let engine, let catalog else { return }
-        var command = renderCommand(look: target, image: current, outputSpace: "sRGB")
-        command["params"] = Look.params(defaults: catalog.defaults, overrides: target.meteringOverrides())
-        command["interactive_scale"] = .number(Self.dragLongEdge / current.previewLongEdge)
+        guard let current = image, current.lockedEV[target.metering] == nil, let engine else { return }
+        let command = meteringCommand(look: target, image: current)
         let (_, reply) = try await engine.request(command)
         try? FileManager.default.removeItem(atPath: command["preview_path"]?.string ?? "")
         image?.lockedEV[target.metering] = reply["film_histogram.ev"].double
+    }
+
+    /// The render that meters `look` on `image`: upstream's in-pipeline auto exposure on a draft-size frame.
+    func meteringCommand(look: Look, image: OpenImage) -> [String: JSONValue] {
+        var command = renderCommand(look: look, image: image, outputSpace: "sRGB")
+        var overrides = look.meteringOverrides()
+        // Meter the raw as it renders: with its matched white balance (which also keeps the helper to one decode).
+        if let whiteBalance = image.whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
+        command["params"] = Look.params(defaults: catalog!.defaults, overrides: overrides)
+        command["interactive_scale"] = .number(Self.dragLongEdge / image.previewLongEdge)
+        return command
     }
 
     private func renderPreview(isDragging: Bool = false) async {
@@ -217,18 +273,21 @@ final class BridgeModel {
     /// Previews, loupe crops and Apply always render at the image's locked EV for the look's metering.
     /// A loupe crop scales the film format by its share of the frame, so grain keeps its size.
     func renderCommand(look: Look, image: OpenImage, outputSpace: String, loupe: Loupe? = nil) -> [String: JSONValue] {
-        let cropFraction = image.selection.cropFraction * (loupe?.fraction ?? 1)
-        let overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace)
-        let input = loupe?.input ?? image.export
+        let cropFraction = image.cropFraction * (loupe?.fraction ?? 1)
+        var overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace)
+        if let whiteBalance = image.whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
+        let input = loupe?.crop ?? image.input
         return ["command": .string("render"), "input": .string(input.path), "film": .string(look.film),
                 "paper": .string(look.helperPaper(in: catalog!)),
                 "params": Look.params(defaults: catalog!.defaults, overrides: overrides),
                 "limit_preview": .bool(true), "preview_path": .string(nextFramePath())]
     }
 
-    func originalCommand(export: URL) -> [String: JSONValue] {
-        let overrides = look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
-        return ["command": .string("original"), "input": .string(export.path),
+    /// The unrendered image (no film) at EV 0, with the raw's white balance when one is given.
+    func originalCommand(input: URL, whiteBalance: WhiteBalance? = nil) -> [String: JSONValue] {
+        var overrides = look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+        if let whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
+        return ["command": .string("original"), "input": .string(input.path),
                 "params": Look.params(defaults: catalog!.defaults, overrides: overrides),
                 "limit_preview": .bool(true), "preview_path": .string(nextFramePath())]
     }

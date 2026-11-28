@@ -5,17 +5,19 @@ set -e
 cd "$(dirname "$0")"
 repo=$(cd .. && pwd)
 negs=$repo/vendor/negs
-app=build/Film\ Bridge.app
+app=build/Grain\ Bridge.app
 
 swift build -c release
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/negs-data"
-cp .build/release/FilmBridge "$app/Contents/MacOS/FilmBridge"
+cp .build/release/GrainBridge "$app/Contents/MacOS/GrainBridge"
 cp "$negs/target/release/spektrafilm-native" "$app/Contents/MacOS/spektrafilm-native"
 # ponytail: only the folders the helper reads; borders and profile sources are unused (70 MB).
 cp -R "$negs/data/profiles" "$negs/data/luts" "$negs/data/filters" "$negs"/data/*LICENSE*.txt \
     "$app/Contents/Resources/negs-data/"
 cp -R "$repo/applescript" "$app/Contents/Resources/applescript"
+# The app icon, made from Assets/AppIcon.png by Assets/make_icon.sh.
+cp Assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 # Licence texts for everything the app ships (HANDOFF §10): this app and Negs (GPL-3.0), the profiles
 # (CC BY-SA 4.0, in negs-data), rawler (LGPL-2.1) and LibRaw (LGPL-2.1 or CDDL-1.0) inside the helper.
 mkdir -p "$app/Contents/Resources/licenses"
@@ -29,12 +31,13 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>studio.doubletree.filmbridge</string>
-<key>CFBundleName</key><string>Film Bridge</string>
+<key>CFBundleIdentifier</key><string>studio.doubletree.grainbridge</string>
+<key>CFBundleName</key><string>Grain Bridge</string>
 <key>CFBundleShortVersionString</key><string>${VERSION:-0.1.0}</string>
 <key>CFBundleVersion</key><string>${VERSION:-0.1.0}</string>
-<key>CFBundleExecutable</key><string>FilmBridge</string>
+<key>CFBundleExecutable</key><string>GrainBridge</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>CFBundleDocumentTypes</key><array><dict>
   <key>CFBundleTypeName</key><string>Photo</string>
@@ -45,10 +48,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
   </array>
 </dict></array>
 <key>CFBundleURLTypes</key><array><dict>
-  <key>CFBundleURLName</key><string>studio.doubletree.filmbridge</string>
-  <key>CFBundleURLSchemes</key><array><string>filmbridge</string></array>
+  <key>CFBundleURLName</key><string>studio.doubletree.grainbridge</string>
+  <key>CFBundleURLSchemes</key><array><string>grainbridge</string></array>
 </dict></array>
-<key>FilmBridgeEngine</key><string>negs $(git -C "$negs" rev-parse --short HEAD)</string>
+<key>GrainBridgeEngine</key><string>negs $(git -C "$negs" rev-parse --short HEAD)</string>
 <key>NSAppleEventsUsageDescription</key><string>Reads the selected image in Capture One and places the film result next to it.</string>
 </dict></plist>
 PLIST
@@ -57,10 +60,10 @@ PLIST
 if [ -n "${SIGN_IDENTITY:-}" ]; then
     sign() { codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$@"; }
     sign "$app/Contents/MacOS/spektrafilm-native"
-    sign --entitlements FilmBridge.entitlements "$app"
+    sign --entitlements GrainBridge.entitlements "$app"
 else
     codesign --force --deep --sign - "$app"
 fi
-# Registers the filmbridge:// scheme that Capture One's Scripts menu uses.
+# Registers the grainbridge:// scheme that Capture One's Scripts menu uses.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
 echo "built $(pwd)/$app"

@@ -11,16 +11,19 @@ setup-mac:
 # Build and open the dev app bundle.
 app:
     mac/make_app.sh
-    open "mac/build/Film Bridge.app"
+    open "mac/build/Grain Bridge.app"
 
 # Signed, notarized DMG for other Macs (needs the Developer ID certificate and notary credentials; see mac/release.sh).
 release version="0.1.0":
     VERSION={{version}} mac/release.sh
 
-# Adds "Open in Film Bridge" to Capture One's Scripts menu (Capture One may need a restart to list it).
+# Adds "Open raw in Grain Bridge" and "Open Capture One edit in Grain Bridge" to Capture One's Scripts menu (Capture One may need a restart to list it).
 install-c1-script:
     mkdir -p "$HOME/Library/Scripts/Capture One Scripts"
-    osacompile -o "$HOME/Library/Scripts/Capture One Scripts/Open in Film Bridge.scpt" "mac/capture-one/Open in Film Bridge.applescript"
+    # Entries of the earlier names (Film Bridge, then Spektra Bridge, 2026-11-28) open URL schemes nothing handles now.
+    for name in "Film Bridge" "Spektra Bridge"; do rm -rf "$HOME/Library/Scripts/Capture One Scripts/Open in $name.scpt" "$HOME/Library/Scripts/Capture One Scripts/Open raw in $name.scpt" "$HOME/Library/Scripts/Capture One Scripts/Open Capture One edit in $name.scpt" "$HOME/Library/Scripts/Capture One Scripts/$name presets"; done
+    osacompile -o "$HOME/Library/Scripts/Capture One Scripts/Open raw in Grain Bridge.scpt" "mac/capture-one/Open raw in Grain Bridge.applescript"
+    osacompile -o "$HOME/Library/Scripts/Capture One Scripts/Open Capture One edit in Grain Bridge.scpt" "mac/capture-one/Open Capture One edit in Grain Bridge.applescript"
 
 test-mac:
     cd mac && swift test
@@ -49,7 +52,7 @@ accuracy-triage *args:
 # Before bumping vendor/negs: old build vs new build pixel for pixel, then the gated suite on the new build.
 accuracy-engine-diff old_helper old_data new_helper new_data:
     uv run --project reference python reference/accuracy/engine_diff.py {{old_helper}} {{old_data}} {{new_helper}} {{new_data}}
-    FILMBRIDGE_HELPER={{new_helper}} FILMBRIDGE_DATA={{new_data}} uv run --project reference pytest reference/accuracy -q --gate
+    GRAINBRIDGE_HELPER={{new_helper}} GRAINBRIDGE_DATA={{new_data}} uv run --project reference pytest reference/accuracy -q --gate
 
 # The original 24 parity cases (2026-11-26).
 test-parity *args:

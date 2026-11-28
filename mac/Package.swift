@@ -3,10 +3,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "FilmBridge",
+    name: "GrainBridge",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "FilmBridge"),
-        .testTarget(name: "FilmBridgeTests", dependencies: ["FilmBridge"], resources: [.copy("Fixtures")]),
+        .executableTarget(name: "GrainBridge"),
+        .testTarget(name: "GrainBridgeTests", dependencies: ["GrainBridge"], resources: [.copy("Fixtures")]),
     ]
 )

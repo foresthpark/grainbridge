@@ -4,12 +4,14 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 
 ## Open
 
-- [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open in Film Bridge**. The name and size show in the toolbar.
-- [x] Right-click the selected raw in Capture One, then **Open With > Film Bridge** (allow Film Bridge once in Capture One > Settings > Plugins > Open With Menu; checked 2026-11-28). It opens the same way as the Scripts menu. Film Bridge does not become the default app for raws or TIFFs in Finder.
+- [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open raw in Grain Bridge** and **Scripts > Open Capture One edit in Grain Bridge**. The name and size show in the toolbar.
+- [x] Right-click the selected raw in Capture One, then **Open With > Grain Bridge** (allow Grain Bridge once in Capture One > Settings > Plugins > Open With Menu; checked 2026-11-28). It opens the same way as the Scripts menu. Grain Bridge does not become the default app for raws or TIFFs in Finder.
+- [ ] Open a raw with the default (raw). The panel shows "Develop from: Raw file" and a line "White balance matched to Capture One: … (fit good …)". Change the white balance in Capture One, open again: the match follows it. Switch Develop from to Capture One edit: the image reopens from the export.
+- [ ] Apply from the raw route. The raw file is unchanged (same size and date), the result appears next to it.
 - [ ] Select nothing, then Open. The banner says to select one image.
 - [ ] Select two images, then Open. Same message.
 - [ ] Quit Capture One, then Open. The banner says Capture One is not running, and Capture One does not launch.
-- [ ] Open a result Film Bridge made. The status says which raw it came from, and the film and settings switch to the ones it was made with.
+- [ ] Open a result Grain Bridge made. The status says which raw it came from, and the film and settings switch to the ones it was made with.
 
 ## Look
 
@@ -39,13 +41,13 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 ## Presets, quick apply, batch
 
 - [ ] Save as preset. Rename, duplicate, export, import and delete it from the right-click menu in Your presets.
-- [ ] With a preset saved, Capture One's **Scripts > Film Bridge presets** lists it (Capture One may need a restart). Choosing it applies the preset to the selection.
+- [ ] With a preset saved, Capture One's **Scripts > Grain Bridge presets** lists it (Capture One may need a restart). Choosing it applies the preset to the selection.
 - [ ] The menu bar item lists presets and applies one to the selection.
 - [ ] Select three images, then **Batch apply**. Try each exposure option. Cancel one batch part way. Retry failed works.
-- [ ] Hide Film Bridge during a batch. A notification arrives when it finishes.
+- [ ] Hide Grain Bridge during a batch. A notification arrives when it finishes.
 
 ## Help and About
 
 - [ ] **Help > Copy diagnostics**, then paste. It lists versions and timings, with no file names or paths.
 
-- [ ] **Film Bridge > About Film Bridge** credits spektrafilm, Negs, spektrafilm-rs, rawler and LibRaw. **Show licences** opens the licence texts.
+- [ ] **Grain Bridge > About Grain Bridge** credits spektrafilm, Negs, spektrafilm-rs, rawler and LibRaw. **Show licences** opens the licence texts.

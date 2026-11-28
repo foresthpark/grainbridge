@@ -1,4 +1,5 @@
 // Apply: the full-resolution render, placing the result in Capture One, and re-edit of earlier results.
+import CoreGraphics
 import Foundation
 
 extension BridgeModel {
@@ -16,7 +17,7 @@ extension BridgeModel {
             }
             let look = try look.validated(in: catalog)
             status = "Rendering at full resolution"
-            let rendered = image.export.deletingLastPathComponent().appendingPathComponent("result-\(UUID().uuidString).tif")
+            let rendered = image.workFolder.appendingPathComponent("result-\(UUID().uuidString).tif")
             let render = try applyRenderCommand(look: look, image: image)
             let saveOptions: JSONValue = .object(["bit_depth": .number(16), "color_space": .string("ProPhoto RGB"),
                                                   "copy_metadata": .bool(true), "jpeg_quality": .number(95)])
@@ -28,10 +29,13 @@ extension BridgeModel {
             status = "Adding the result to Capture One"
             let record = { (placed: URL) in
                 RenderRecord(output: placed.path, source: current.imagePath.path, sourceVariant: current.variantName, look: look,
-                             lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: current.cropFraction,
-                             engine: RenderRecords.currentEngine, created: Date())
+                             lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: image.cropFraction,
+                             engine: RenderRecords.currentEngine, created: Date(),
+                             developedFrom: image.source, whiteBalance: image.whiteBalance)
             }
-            placing = Task { await place(rendered, for: current, film: look.film, record: record) }
+            // A raw renders the whole frame: the source's Capture One crop goes onto the result, still adjustable.
+            let crop = image.source == .raw ? current.cropRect.flatMap { $0.isFullFrame ? nil : $0 } : nil
+            placing = Task { await place(rendered, for: current, film: look.film, crop: crop, record: record) }
         } catch {
             status = nil
             errorMessage = error.localizedDescription
@@ -47,14 +51,14 @@ extension BridgeModel {
         }
         let source = URL(fileURLWithPath: record.source).lastPathComponent
         let film = catalog?.stock(record.look.film)?.name ?? record.look.film
-        var message = "This is a Film Bridge result of \(source) on \(film). Its settings are restored: select \(source) in Capture One and open it to re-edit."
+        var message = "This is a Grain Bridge result of \(source) on \(film). Its settings are restored: select \(source) in Capture One and open it to re-edit."
         if record.engine != RenderRecords.currentEngine {
             message += " It was made with engine \(record.engine) and this app uses \(RenderRecords.currentEngine), so the result may differ."
         }
         status = message
     }
 
-    private func place(_ rendered: URL, for selection: Selection, film: String, record: (URL) -> RenderRecord) async {
+    private func place(_ rendered: URL, for selection: Selection, film: String, crop: CGRect?, record: (URL) -> RenderRecord) async {
         defer {
             try? FileManager.default.removeItem(at: rendered)
             isPlacing = false
@@ -65,6 +69,10 @@ extension BridgeModel {
             timings[selection.isSession ? "Place in session" : "Import into catalog"] = ContinuousClock.now - started
             try? records.add(record(placed))
             status = "Added \(placed.lastPathComponent) to Capture One. Grain placement can differ slightly if the same look is applied again."
+            if let crop {
+                do { try await CaptureOne.setCrop(crop, on: placed) }
+                catch { status = "Added \(placed.lastPathComponent) to Capture One uncropped: \(error.localizedDescription) Crop it there like the original." }
+            }
         } catch {
             status = nil
             errorMessage = error.localizedDescription

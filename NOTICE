@@ -1,5 +1,5 @@
-Film Bridge is a companion app for Capture One that renders film stocks with the spektrafilm model.
-Film Bridge is licensed under the GNU GPL v3 (see LICENSE).
+Grain Bridge is a companion app for Capture One that renders film stocks with the spektrafilm model.
+Grain Bridge is licensed under the GNU GPL v3 (see LICENSE).
 
 spektrafilm
   by Andrea Volpato
@@ -18,7 +18,7 @@ Negs
   https://github.com/noahhaasis/negs
   The GPU engine and its spektrafilm-native helper, used unmodified at a pinned commit, and the
   helper client that EngineClient.swift is ported from (the file keeps its notice). GNU GPL v3.
-  Film Bridge also shows Negs' own film and paper profiles (labelled "Negs"), prepared by Noah Haasis
+  Grain Bridge also shows Negs' own film and paper profiles (labelled "Negs"), prepared by Noah Haasis
   from manufacturers' datasheets with spektrafilm's profile-creation method. CC BY-SA 4.0; each
   profile's metadata names its source and the changes (Negs' data/CHANGELOG.txt).
 

@@ -1,4 +1,4 @@
-"""Stocks Film Bridge shows that upstream does not ship (Negs-built, Fotufilm, Negs' B&W expansion).
+"""Stocks Grain Bridge shows that upstream does not ship (Negs-built, Fotufilm, Negs' B&W expansion).
 
 There is no upstream render to compare with, so these are held to the helper itself: each renders on its default
 paper on both raws and the chart, the output is sane (not black, not white, B&W stays neutral), and its mean level per

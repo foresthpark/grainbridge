@@ -14,13 +14,13 @@ struct Preset: Codable, Equatable, Identifiable {
 struct PresetStore {
     static var defaultFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Film Bridge/presets", isDirectory: true)
+            .appendingPathComponent("Grain Bridge/presets", isDirectory: true)
     }
 
     static let fileExtension = "json"
 
     /// Capture One's Scripts menu folder. Preset scripts go in a subfolder of it, but only once
-    /// `just install-c1-script` has put "Open in Film Bridge" there, which is the user's opt-in.
+    /// `just install-c1-script` has put Grain Bridge's Open entries there, which is the user's opt-in.
     static var captureOneScripts: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Scripts/Capture One Scripts", isDirectory: true)
     }
@@ -29,12 +29,12 @@ struct PresetStore {
     /// nil leaves Capture One's Scripts menu alone (tests).
     var scripts: URL?
 
-    /// Rewrites "Film Bridge presets" in Capture One's Scripts menu: one entry per usable preset,
-    /// each opening filmbridge://apply?preset=<id>. Removed presets lose their entry.
+    /// Rewrites "Grain Bridge presets" in Capture One's Scripts menu: one entry per usable preset,
+    /// each opening grainbridge://apply?preset=<id>. Removed presets lose their entry.
     func syncScripts(_ presets: [Preset]) {
-        guard let scripts, FileManager.default.fileExists(atPath: scripts.appendingPathComponent("Open in Film Bridge.scpt").path)
+        guard let scripts, FileManager.default.fileExists(atPath: scripts.appendingPathComponent("Open raw in Grain Bridge.scpt").path)
         else { return }
-        let menu = scripts.appendingPathComponent("Film Bridge presets", isDirectory: true)
+        let menu = scripts.appendingPathComponent("Grain Bridge presets", isDirectory: true)
         try? FileManager.default.removeItem(at: menu)
         try? FileManager.default.createDirectory(at: menu, withIntermediateDirectories: true)
         for preset in presets {
@@ -42,7 +42,7 @@ struct PresetStore {
             let compile = Process()
             compile.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
             compile.arguments = ["-o", menu.appendingPathComponent("\(name).scpt").path,
-                                 "-e", "open location \"filmbridge://apply?preset=\(preset.id.uuidString)\""]
+                                 "-e", "open location \"grainbridge://apply?preset=\(preset.id.uuidString)\""]
             try? compile.run()
             compile.waitUntilExit()
         }
@@ -84,7 +84,7 @@ struct PresetStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         do { return try decoder.decode(Preset.self, from: Data(contentsOf: url)) }
-        catch { throw EngineError(message: "\(url.lastPathComponent) is not a Film Bridge preset") }
+        catch { throw EngineError(message: "\(url.lastPathComponent) is not a Grain Bridge preset") }
     }
 
     private func file(for preset: Preset) -> URL {
@@ -147,12 +147,12 @@ extension BridgeModel {
         look = previous
     }
 
-    /// filmbridge://apply?preset=<id>, from a preset's entry in Capture One's Scripts menu.
+    /// grainbridge://apply?preset=<id>, from a preset's entry in Capture One's Scripts menu.
     func quickApply(url: URL) async {
         await start()
         let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "preset" }?.value
         guard let preset = presets.first(where: { $0.id.uuidString == id }) else {
-            errorMessage = "That preset no longer exists. Its Capture One menu entry is removed the next time Film Bridge starts."
+            errorMessage = "That preset no longer exists. Its Capture One menu entry is removed the next time Grain Bridge starts."
             return
         }
         await quickApply(preset)

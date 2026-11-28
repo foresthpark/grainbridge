@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import FilmBridge
+@testable import GrainBridge
 
 final class LookTests: XCTestCase {
     private var catalog: Catalog!

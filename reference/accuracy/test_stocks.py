@@ -1,4 +1,4 @@
-"""Every upstream stock Film Bridge shows (colour and B&W), the chart, flat-patch grain, exposure and the noise floor.
+"""Every upstream stock Grain Bridge shows (colour and B&W), the chart, flat-patch grain, exposure and the noise floor.
 
 Films and papers are the helper's catalog entries that upstream also ships at the pin (the others are in
 test_extra_stocks.py). Each film's paper follows Catalog.swift's defaultPaper.
