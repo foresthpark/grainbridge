@@ -160,6 +160,21 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(restarted.look.exposureEV, 0)
     }
 
+    /// The app's bundled Open entries reach Capture One's Scripts menu, and an out-of-date entry is replaced.
+    func testInstallOpenEntriesCopiesAndUpdates() throws {
+        let bundled = directory.appendingPathComponent("bundled"), menu = directory.appendingPathComponent("menu")
+        try FileManager.default.createDirectory(at: bundled, withIntermediateDirectories: true)
+        try Data("new".utf8).write(to: bundled.appendingPathComponent("Open raw in Grain Bridge.scpt"))
+        let store = PresetStore(folder: directory.appendingPathComponent("presets"), scripts: menu)
+        store.installOpenEntries(from: bundled)
+        let installed = menu.appendingPathComponent("Open raw in Grain Bridge.scpt")
+        XCTAssertEqual(try Data(contentsOf: installed), Data("new".utf8))
+        try Data("old".utf8).write(to: installed)
+        store.installOpenEntries(from: bundled)
+        XCTAssertEqual(try Data(contentsOf: installed), Data("new".utf8))
+        PresetStore(folder: directory, scripts: nil).installOpenEntries(from: bundled)  // tests: no menu, no-op
+    }
+
     func testPresetsSaveRenameDuplicateImportAndDelete() async throws {
         let store = PresetStore(folder: directory.appendingPathComponent("presets"))
         let model = BridgeModel(defaults: defaults, presets: store)

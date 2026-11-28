@@ -107,6 +107,7 @@ final class BridgeModel {
 
     private func startEngine() async {
         EarlierNamesMigration.run(defaults: defaults)
+        presetStore.installOpenEntries(from: Bundle.main.url(forResource: "capture-one", withExtension: nil))
         try? FileManager.default.removeItem(at: CaptureOne.exportsFolder)
         do {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)

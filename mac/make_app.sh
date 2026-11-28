@@ -16,6 +16,11 @@ cp "$negs/target/release/spektrafilm-native" "$app/Contents/MacOS/spektrafilm-na
 cp -R "$negs/data/profiles" "$negs/data/luts" "$negs/data/filters" "$negs"/data/*LICENSE*.txt \
     "$app/Contents/Resources/negs-data/"
 cp -R "$repo/applescript" "$app/Contents/Resources/applescript"
+# The Capture One Scripts menu entries, which the app installs on launch (PresetStore.installOpenEntries).
+mkdir -p "$app/Contents/Resources/capture-one"
+for script in capture-one/*.applescript; do
+    osacompile -o "$app/Contents/Resources/capture-one/$(basename "$script" .applescript).scpt" "$script"
+done
 # The app icon, made from Assets/AppIcon.png by Assets/make_icon.sh.
 cp Assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 # Licence texts for everything the app ships (HANDOFF §10): this app and Negs (GPL-3.0), the profiles

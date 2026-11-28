@@ -19,8 +19,8 @@ struct PresetStore {
 
     static let fileExtension = "json"
 
-    /// Capture One's Scripts menu folder. Preset scripts go in a subfolder of it, but only once
-    /// `just install-c1-script` has put Grain Bridge's Open entries there, which is the user's opt-in.
+    /// Capture One's Scripts menu folder. Preset scripts go in a subfolder of it, but only once Grain Bridge's
+    /// Open entries are there (`installOpenEntries`, or `just install-c1-script` for a dev build).
     static var captureOneScripts: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Scripts/Capture One Scripts", isDirectory: true)
     }
@@ -28,6 +28,21 @@ struct PresetStore {
     let folder: URL
     /// nil leaves Capture One's Scripts menu alone (tests).
     var scripts: URL?
+
+    /// Puts the app's compiled Open entries (Contents/Resources/capture-one) in Capture One's Scripts menu,
+    /// replacing an entry that differs, so an installed or updated app needs no setup step. No-op without them (tests).
+    func installOpenEntries(from bundled: URL?) {
+        guard let scripts, let bundled,
+              let entries = try? FileManager.default.contentsOfDirectory(at: bundled, includingPropertiesForKeys: nil)
+        else { return }
+        try? FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: true)
+        for entry in entries where entry.pathExtension == "scpt" {
+            let installed = scripts.appendingPathComponent(entry.lastPathComponent)
+            guard !FileManager.default.contentsEqual(atPath: entry.path, andPath: installed.path) else { continue }
+            try? FileManager.default.removeItem(at: installed)
+            try? FileManager.default.copyItem(at: entry, to: installed)
+        }
+    }
 
     /// Rewrites "Grain Bridge presets" in Capture One's Scripts menu: one entry per usable preset,
     /// each opening grainbridge://apply?preset=<id>. Removed presets lose their entry.

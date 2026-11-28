@@ -13,7 +13,7 @@ app:
     mac/make_app.sh
     open "mac/build/Grain Bridge.app"
 
-# Signed, notarized DMG for other Macs (needs the Developer ID certificate and notary credentials; see mac/release.sh).
+# Signed, notarized installer pkg for other Macs (needs the Developer ID certificates and notary credentials; see mac/release.sh).
 release version="0.1.0":
     VERSION={{version}} mac/release.sh
 

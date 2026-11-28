@@ -81,6 +81,12 @@ result next to the original     sets the crop, imports or lists it
 
 ## Install and build
 
+### Install
+
+Download `Grain-Bridge-<version>.pkg` and open it. The installer puts Grain Bridge in Applications and adds its entries to Capture One's Scripts menu, then lists the two steps only you can do (below, steps 2 and 3).
+
+### Build from source
+
 ```sh
 git clone --recurse-submodules https://github.com/foresthpark/spektrafilm-c1-plugin.git
 cd spektrafilm-c1-plugin
@@ -89,11 +95,11 @@ just app            # build "Grain Bridge.app" in mac/build and open it
 just install-c1-script
 ```
 
-`just release <version>` builds a signed, notarized DMG for other Macs. It needs a Developer ID certificate and notary credentials (see `mac/release.sh`).
+`just release <version>` builds the signed, notarized installer, `mac/build/Grain-Bridge-<version>.pkg`. It needs the Developer ID Application and Developer ID Installer certificates and notary credentials (see `mac/release.sh`).
 
 ## Set up Capture One
 
-1. **Scripts menu.** `just install-c1-script` adds two entries to Capture One's Scripts menu: **Open raw in Grain Bridge** and **Open Capture One edit in Grain Bridge**. Capture One may need a restart to list them. With presets saved, a **Grain Bridge presets** submenu appears there too.
+1. **Scripts menu.** Grain Bridge adds two entries to Capture One's Scripts menu when it is installed and on every launch (`just install-c1-script` does it for a dev build without launching): **Open raw in Grain Bridge** and **Open Capture One edit in Grain Bridge**. Capture One may need a restart to list them. With presets saved, a **Grain Bridge presets** submenu appears there too.
 2. **Right-click Open With.** Grain Bridge appears under **Open With** once you allow it in **Capture One > Settings > Plugins > Open With Menu**. It opens the image the same way as the Scripts menu, using your default source.
 3. **Automation permission.** The first time, macOS asks whether Grain Bridge may control Capture One. Allow it. You can change this later in System Settings > Privacy & Security > Automation.
 4. **Recipes.** Grain Bridge creates and checks its own export recipes ("spektrafilm full" and "spektrafilm proxy") in each document. You don't need to set them up.
@@ -178,12 +184,12 @@ It falls back to the camera's as-shot white balance, and says why, when Capture 
 
 The helper ships 89 profiles, and Grain Bridge shows all of them.
 
-| Source                                                                                       | Films | Papers | Compared with upstream spektrafilm    |
-| -------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------- |
-| [spektrafilm](https://github.com/andreavolpato/spektrafilm) (Andrea Volpato), colour and B&W | 22    | 9      | Yes                                   |
+| Source                                                                                         | Films | Papers | Compared with upstream spektrafilm    |
+| ---------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------- |
+| [spektrafilm](https://github.com/andreavolpato/spektrafilm) (Andrea Volpato), colour and B&W   | 22    | 9      | Yes                                   |
 | [Negs](https://github.com/noahhaasis/negs)-built, from manufacturers' datasheets (Noah Haasis) | 23    | 4      | No, held to the helper's own baseline |
-| [Fotufilm](https://fotufilm.com) (MUAStudio Inc.), converted for Negs                        | 29    | 0      | No, held to the helper's own baseline |
-| Negs' B&W expansion (spektrafilm-rs contributors)                                            | 1     | 1      | No, held to the helper's own baseline |
+| [Fotufilm](https://fotufilm.com) (MUAStudio Inc.), converted for Negs                          | 29    | 0      | No, held to the helper's own baseline |
+| Negs' B&W expansion (spektrafilm-rs contributors)                                              | 1     | 1      | No, held to the helper's own baseline |
 
 All profiles are CC BY-SA 4.0. Film and manufacturer names identify the film types a profile simulates; they do not imply endorsement. `just stock-guide` writes `docs/stocks/stock-guide.html`, a guide to every stock with its data, curves and a sample render.
 
@@ -220,18 +226,18 @@ A separate check, `just datasheets`, compares Kodak Portra 400's profile with Ko
 
 ## Troubleshooting
 
-| Problem                                                     | Fix                                                                                                                                                                  |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Grain Bridge entries are not in Capture One's Scripts menu | Run `just install-c1-script`, then restart Capture One.                                                                                                              |
-| Grain Bridge is not under right-click Open With             | Allow it in **Capture One > Settings > Plugins > Open With Menu**.                                                                                                   |
-| "Not allowed to control Capture One"                        | Allow Grain Bridge in System Settings > Privacy & Security > Automation. If it is not listed, run `tccutil reset AppleEvents studio.doubletree.grainbridge` and open an image again to get the prompt back. |
-| Opening from a catalog fails at the export                  | Set an output location in Capture One's Process tab.                                                                                                                 |
-| The white balance note says it fell back to as shot         | The note gives the reason. Open the image from its Capture One edit if the colour matters for that image.                                                           |
-| A result does not appear in a session                       | Browse the session's Capture folder in Capture One once; it lists new files only after it has looked at the folder.                                                 |
+| Problem                                                        | Fix                                                                                                                                                                                                         |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Grain Bridge entries are not in Capture One's Scripts menu | Open Grain Bridge once, then restart Capture One.                                                                                                                                                     |
+| Grain Bridge is not under right-click Open With                | Allow it in **Capture One > Settings > Plugins > Open With Menu**.                                                                                                                                          |
+| "Not allowed to control Capture One"                           | Allow Grain Bridge in System Settings > Privacy & Security > Automation. If it is not listed, run `tccutil reset AppleEvents studio.doubletree.grainbridge` and open an image again to get the prompt back. |
+| Opening from a catalog fails at the export                     | Set an output location in Capture One's Process tab.                                                                                                                                                        |
+| The white balance note says it fell back to as shot            | The note gives the reason. Open the image from its Capture One edit if the colour matters for that image.                                                                                                   |
+| A result does not appear in a session                          | Browse the session's Capture folder in Capture One once; it lists new files only after it has looked at the folder.                                                                                         |
 
 ## Uninstall
 
-1. Quit Grain Bridge and delete the app.
+1. Quit Grain Bridge and delete it from Applications. If you used the installer, also run `sudo pkgutil --forget studio.doubletree.grainbridge.pkg` to remove its install record.
 2. Remove the Scripts menu entries: the Grain Bridge files and the **Grain Bridge presets** folder in `~/Library/Scripts/Capture One Scripts/`.
 3. Delete its data, if you no longer want your presets and re-edit records:
    ```sh
@@ -269,7 +275,7 @@ Results you applied stay in your Capture One sessions and catalogs.
 | `just datasheets`               | Portra 400's profile against Kodak's datasheet                       |
 | `just stock-guide`              | Write the stock guide                                                |
 | `just install-c1-script`        | Install the Capture One Scripts menu entries                         |
-| `just release <version>`        | Signed, notarized DMG                                                |
+| `just release <version>`        | Signed, notarized installer pkg                                      |
 
 The accuracy suite and some app tests need test raws in `test_raws/` (not in the repository). Live tests that drive Capture One are opt-in with `GRAINBRIDGE_LIVE_C1=1` and run only on throwaway Capture One documents.
 
