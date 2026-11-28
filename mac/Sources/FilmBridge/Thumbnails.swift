@@ -27,7 +27,7 @@ extension BridgeModel {
             guard thumbnailKey == key else { return }
             var filmLook = look
             filmLook.film = film.id
-            filmLook.paper = film.isSlide ? nil : film.targetPrint
+            filmLook.paper = catalog.defaultPaper(for: film)
             var command = renderCommand(look: filmLook, image: current, outputSpace: "sRGB")
             command["command"] = .string("thumbnail")
             command["long_side"] = .number(Double(Self.thumbnailLongSide))

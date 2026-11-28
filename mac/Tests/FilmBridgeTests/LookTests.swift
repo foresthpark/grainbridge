@@ -15,14 +15,21 @@ final class LookTests: XCTestCase {
         return try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
     }
 
-    /// Same ids, papers and slides as upstream 28bf883's colour profiles (dumped from reference/).
-    func testCatalogMatchesUpstreamColourStocks() throws {
+    /// Every profile the helper ships; upstream 28bf883's colour profiles (dumped from reference/) keep their
+    /// paper and slide flags and are the only ones marked upstream and colour.
+    func testCatalogHasEveryStockAndMarksUpstreamColour() throws {
+        XCTAssertEqual(catalog.films.count, 75)
+        XCTAssertEqual(catalog.papers.count, 14)
         let upstream = try fixture("upstream-28bf883-colour-stocks").object
-        XCTAssertEqual(Set(catalog.stocks.map(\.id)), Set(upstream.keys))
-        for stock in catalog.stocks {
-            XCTAssertEqual(stock.isPaper, upstream[stock.id]?["paper"].bool, stock.id)
-            XCTAssertEqual(stock.isSlide, upstream[stock.id]?["slide"].bool, stock.id)
+        XCTAssertEqual(Set(catalog.stocks.filter { $0.source == .upstream && !$0.isBW }.map(\.id)), Set(upstream.keys))
+        for (id, flags) in upstream {
+            let stock = try XCTUnwrap(catalog.stock(id), id)
+            XCTAssertEqual(stock.isPaper, flags["paper"].bool, id)
+            XCTAssertEqual(stock.isSlide, flags["slide"].bool, id)
         }
+        XCTAssertEqual(catalog.stock("fujifilm_pro_160c")?.source, .negs)
+        XCTAssertEqual(catalog.stock("cinestill_800t")?.source, .fotufilm)
+        XCTAssertEqual(catalog.stock("ilford_hp5_plus")?.isBW, true)
     }
 
     func testValidationFillsAndDropsPaper() throws {
@@ -30,6 +37,26 @@ final class LookTests: XCTestCase {
         XCTAssertEqual(try Look(film: "kodak_vision3_500t").validated(in: catalog).paper, "kodak_2383")
         XCTAssertNil(try Look(film: "kodak_kodachrome_64", paper: "kodak_portra_endura").validated(in: catalog).paper)
         XCTAssertEqual(Look(film: "kodak_kodachrome_64").helperPaper(in: catalog), "fujifilm_crystal_archive_typeii")
+    }
+
+    /// B&W films print on B&W papers and colour films on colour ones; a paper of the wrong kind is replaced.
+    func testBlackAndWhitePapers() throws {
+        XCTAssertEqual(try Look(film: "ilford_hp5_plus").validated(in: catalog).paper, "ilford_mgrc_deluxe_grade2")
+        XCTAssertEqual(try Look(film: "kodak_doublex").validated(in: catalog).paper, "kodak_2302", "no target print: B&W cine print")
+        XCTAssertNil(try Look(film: "kodak_trix").validated(in: catalog).paper, "reversal Tri-X is a slide")
+        XCTAssertEqual(try Look(film: "ilford_hp5_plus", paper: "kodak_portra_endura").validated(in: catalog).paper,
+                       "ilford_mgrc_deluxe_grade2")
+        XCTAssertEqual(try Look(film: "kodak_portra_400", paper: "kodak_2302").validated(in: catalog).paper, "kodak_portra_endura")
+        for film in catalog.films {
+            let paperIDs = catalog.papers(for: film).map(\.id)
+            XCTAssertFalse(paperIDs.isEmpty, film.id)
+            XCTAssertTrue(paperIDs.allSatisfy { catalog.stock($0)?.isBW == film.isBW }, film.id)
+            if let paper = try Look(film: film.id).validated(in: catalog).paper {
+                XCTAssertEqual(catalog.stock(paper)?.isBW, film.isBW, film.id)
+            } else {
+                XCTAssertTrue(film.isSlide, "\(film.id) is a negative without a paper")
+            }
+        }
     }
 
     func testValidationRejectsBadLooks() {

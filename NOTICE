@@ -4,7 +4,7 @@ Film Bridge is licensed under the GNU GPL v3 (see LICENSE).
 spektrafilm
   by Andrea Volpato
   https://github.com/andreavolpato/spektrafilm
-  The film model and the film and paper profiles the app shows.
+  The film model and its film and paper profiles (shown without a label in the app).
   Engine: GNU GPL v3. Profiles, LUTs and derivatives: CC BY-SA 4.0
   (SPEKTRAFILM_LICENSE.txt, shipped with the app).
 
@@ -18,8 +18,15 @@ Negs
   https://github.com/noahhaasis/negs
   The GPU engine and its spektrafilm-native helper, used unmodified at a pinned commit, and the
   helper client that EngineClient.swift is ported from (the file keeps its notice). GNU GPL v3.
-  Negs also ships Fotufilm profiles by MUAStudio Inc. under CC BY-SA 4.0 (FOTUFILM_LICENSE.txt);
-  Film Bridge does not show them.
+  Film Bridge also shows Negs' own film and paper profiles (labelled "Negs"), prepared by Noah Haasis
+  from manufacturers' datasheets with spektrafilm's profile-creation method. CC BY-SA 4.0; each
+  profile's metadata names its source and the changes (Negs' data/CHANGELOG.txt).
+
+Fotufilm profiles
+  by MUAStudio Inc. (Fotufilm, https://fotufilm.com), converted for Negs by Noah Haasis
+  https://github.com/DhaliwalX/fotufilm-engine
+  Film profiles shown in the app (labelled "Fotufilm"), colour and B&W. CC BY-SA 4.0
+  (FOTUFILM_LICENSE.txt, shipped with the app, lists the profiles and the changes).
 
 rawler (GNU LGPL v2.1) and LibRaw (GNU LGPL v2.1 or CDDL 1.0)
   Raw decoding inside the Negs helper. Their licence texts ship with the app.

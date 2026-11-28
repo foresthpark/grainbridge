@@ -31,12 +31,15 @@ struct Look: Codable, Equatable {
     var grainActive = true
     var metering = Metering.subject
 
-    /// A cleaned copy: a missing paper becomes the film's target print, slides lose theirs.
+    /// A cleaned copy: a missing paper, or one of the wrong kind (colour for B&W or the reverse), becomes the
+    /// film's default paper; slides lose theirs.
     func validated(in catalog: Catalog) throws -> Look {
         guard schema == Look.schema else { throw EngineError(message: "Unsupported look schema \(schema)") }
         guard let stock = catalog.stock(film), !stock.isPaper else { throw EngineError(message: "Unknown film: \(film)") }
         var look = self
-        look.paper = stock.isSlide ? nil : (paper ?? stock.targetPrint)
+        // An unknown paper id stays, so the check below reports it.
+        let isWrongKind = paper.flatMap(catalog.stock).map { $0.isPaper && $0.isBW != stock.isBW } ?? false
+        look.paper = stock.isSlide ? nil : (paper == nil || isWrongKind ? catalog.defaultPaper(for: stock) : paper)
         if let paper = look.paper, catalog.stock(paper)?.isPaper != true {
             throw EngineError(message: "Unknown paper: \(paper)")
         }
@@ -51,7 +54,7 @@ struct Look: Codable, Equatable {
 
     /// The helper's `paper` argument. It needs one even for slides, where the route skips printing.
     func helperPaper(in catalog: Catalog) -> String {
-        paper ?? catalog.papers.first { !$0.isCinePrint }?.id ?? ""
+        paper ?? catalog.papers.first { !$0.isCinePrint && !$0.isBW && $0.source == .upstream }?.id ?? ""
     }
 
     /// Fields set on top of the helper's defaults. Exposure model (HANDOFF Decision log, Step 3):

@@ -11,15 +11,16 @@ struct StockList: View {
         var id: String { name }
     }
 
-    /// From upstream metadata: slides are positive, cinema films print on a cine print stock.
+    /// From the profiles' metadata: B&W first, then slides are positive, cinema films print on a cine print stock.
     static func groups(_ catalog: Catalog, query: String) -> [Group] {
         let matching = catalog.films.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         func category(_ film: Stock) -> String {
+            if film.isBW { return "Black and white" }
             if film.isSlide { return "Slide" }
             if let print = film.targetPrint, catalog.stock(print)?.isCinePrint == true { return "Cinema" }
             return "Negative"
         }
-        return ["Negative", "Slide", "Cinema"]
+        return ["Negative", "Slide", "Cinema", "Black and white"]
             .map { name in Group(name: name, films: matching.filter { category($0) == name }) }
             .filter { !$0.films.isEmpty }
     }
@@ -56,17 +57,22 @@ struct StockList: View {
             .frame(width: 48, height: 32)
             .clipShape(RoundedRectangle(cornerRadius: 3))
             Text(film.name)
+            if film.source != .upstream {
+                Spacer()
+                // Not from upstream spektrafilm, so not checked against it (reference/accuracy).
+                Text(film.source.rawValue).font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
 
-    /// Picking a film also picks its target print; slides have no paper.
+    /// Picking a film also picks its default paper; slides have no paper.
     private func selectedFilm(_ catalog: Catalog) -> Binding<String?> {
         Binding(
             get: { model.look.film },
             set: { id in
                 guard let id, let film = catalog.stock(id) else { return }
                 model.look.film = id
-                model.look.paper = film.isSlide ? nil : film.targetPrint
+                model.look.paper = catalog.defaultPaper(for: film)
             }
         )
     }

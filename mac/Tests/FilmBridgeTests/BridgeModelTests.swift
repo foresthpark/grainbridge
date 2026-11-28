@@ -41,16 +41,17 @@ final class BridgeModelTests: XCTestCase {
         XCTAssertEqual(Double(pixel[0]), 176, accuracy: 2)
     }
 
-    func testStocksAreGroupedNegativeSlideCinema() async throws {
+    func testStocksAreGroupedNegativeSlideCinemaBlackAndWhite() async throws {
         let model = BridgeModel(defaults: defaults)
         await model.start()
         defer { model.stop() }
         let catalog = try XCTUnwrap(model.catalog)
         let groups = StockList.groups(catalog, query: "")
-        XCTAssertEqual(groups.map(\.name), ["Negative", "Slide", "Cinema"])
+        XCTAssertEqual(groups.map(\.name), ["Negative", "Slide", "Cinema", "Black and white"])
         XCTAssertEqual(groups.flatMap(\.films).count, catalog.films.count, "every film is in one group")
         XCTAssertTrue(groups[1].films.contains { $0.id == "kodak_kodachrome_64" })
         XCTAssertTrue(groups[2].films.contains { $0.id == "kodak_vision3_500t" })
+        XCTAssertEqual(Set(groups[3].films.map(\.id)), Set(catalog.films.filter(\.isBW).map(\.id)))
         XCTAssertEqual(StockList.groups(catalog, query: "portra").flatMap(\.films).map(\.id).sorted(),
                        catalog.films.filter { $0.name.localizedCaseInsensitiveContains("portra") }.map(\.id).sorted())
     }

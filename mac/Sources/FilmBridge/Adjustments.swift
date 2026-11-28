@@ -14,9 +14,9 @@ struct Adjustments: View {
 
     var body: some View {
         Form {
-            if model.look.paper != nil, let catalog = model.catalog {
+            if model.look.paper != nil, let catalog = model.catalog, let film = catalog.stock(model.look.film) {
                 Picker("Print paper", selection: $model.look.paper) {
-                    ForEach(catalog.papers) { Text($0.name).tag(Optional($0.id)) }
+                    ForEach(catalog.papers(for: film)) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
 

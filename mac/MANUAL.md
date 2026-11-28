@@ -5,7 +5,7 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 ## Open
 
 - [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open in Film Bridge**. The name and size show in the toolbar.
-- [ ] Right-click the selected raw in Capture One, then **Open With > Film Bridge**. It opens the same way as the Scripts menu. Film Bridge does not become the default app for raws or TIFFs in Finder.
+- [x] Right-click the selected raw in Capture One, then **Open With > Film Bridge** (allow Film Bridge once in Capture One > Settings > Plugins > Open With Menu; checked 2026-11-28). It opens the same way as the Scripts menu. Film Bridge does not become the default app for raws or TIFFs in Finder.
 - [ ] Select nothing, then Open. The banner says to select one image.
 - [ ] Select two images, then Open. Same message.
 - [ ] Quit Capture One, then Open. The banner says Capture One is not running, and Capture One does not launch.
@@ -14,7 +14,9 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 ## Look
 
 - [ ] After Open, every film in the list gets a small render of your photo. Changing exposure, format or grain redraws them.
-- [ ] Pick films in each group (Negative, Slide, Cinema). The paper follows the film's target print. Slides hide the paper.
+- [ ] Pick films in each group (Negative, Slide, Cinema, Black and white). The paper follows the film's target print. Slides hide the paper.
+- [ ] Stocks not from upstream show a small "Negs" or "Fotufilm" label. A B&W film offers only B&W papers, and a colour film only colour papers. Kodak Double-X prints on Kodak 2302.
+- [ ] Apply a B&W look (HP5+). The result is neutral grey and lands next to the original like a colour result.
 - [ ] Change format, metering, exposure and grain. The lock line under Metering shows the measured EV, and it changes with metering only.
 - [ ] Drag exposure. The preview follows quickly and sharpens when you let go.
 - [ ] Quit and relaunch. The film, paper, format, metering and grain come back. Exposure is back at 0.

@@ -1,0 +1,189 @@
+{
+ "pdf_sha256": "70b15171673c5d01505f58ace448995ad72acbe5e401d1966563a61ac0712838",
+ "page": 4,
+ "axes": {
+  "log_e": {
+   "intercept": -6.199544431771371,
+   "per_pt": 0.027103165909778477,
+   "worst_tick_residual": 0.00042384082046531546
+  },
+  "density": {
+   "intercept": 6.229446288464628,
+   "per_pt": -0.02167654961770429,
+   "worst_tick_residual": 0.0005377514830522401
+  }
+ },
+ "plotted_range": {
+  "B": [
+   -3.44,
+   0.56
+  ],
+  "G": [
+   -3.44,
+   0.56
+  ],
+  "R": [
+   -3.44,
+   0.56
+  ]
+ },
+ "vertices": {
+  "B": 38,
+  "G": 39,
+  "R": 40
+ },
+ "raster": {
+  "frame_px": [
+   186.0,
+   80.5,
+   3260.5,
+   3156.0
+  ],
+  "px_per_log_e": 614.8999999999999,
+  "px_per_density": 768.875
+ },
+ "raster_vs_vector": [
+  {
+   "channel": "B",
+   "log_exposure": -3.1,
+   "vector": 0.878,
+   "raster": 0.8773,
+   "difference": -0.0008
+  },
+  {
+   "channel": "G",
+   "log_exposure": -3.1,
+   "vector": 0.6557,
+   "raster": 0.6549,
+   "difference": -0.0008
+  },
+  {
+   "channel": "R",
+   "log_exposure": -3.1,
+   "vector": 0.2303,
+   "raster": 0.2296,
+   "difference": -0.0007
+  },
+  {
+   "channel": "B",
+   "log_exposure": -2.8,
+   "vector": 0.9412,
+   "raster": 0.941,
+   "difference": -0.0003
+  },
+  {
+   "channel": "G",
+   "log_exposure": -2.8,
+   "vector": 0.6796,
+   "raster": 0.6796,
+   "difference": -0.0
+  },
+  {
+   "channel": "R",
+   "log_exposure": -2.8,
+   "vector": 0.2505,
+   "raster": 0.2504,
+   "difference": -0.0002
+  },
+  {
+   "channel": "B",
+   "log_exposure": -2.5,
+   "vector": 1.0981,
+   "raster": 1.0971,
+   "difference": -0.001
+  },
+  {
+   "channel": "G",
+   "log_exposure": -2.5,
+   "vector": 0.7789,
+   "raster": 0.7784,
+   "difference": -0.0005
+  },
+  {
+   "channel": "R",
+   "log_exposure": -2.5,
+   "vector": 0.3406,
+   "raster": 0.3401,
+   "difference": -0.0005
+  },
+  {
+   "channel": "B",
+   "log_exposure": -1.5,
+   "vector": 1.7251,
+   "raster": 1.7246,
+   "difference": -0.0005
+  },
+  {
+   "channel": "G",
+   "log_exposure": -1.5,
+   "vector": 1.3309,
+   "raster": 1.3305,
+   "difference": -0.0004
+  },
+  {
+   "channel": "R",
+   "log_exposure": -1.5,
+   "vector": 0.8567,
+   "raster": 0.8558,
+   "difference": -0.0009
+  },
+  {
+   "channel": "B",
+   "log_exposure": -0.5,
+   "vector": 2.363,
+   "raster": 2.3625,
+   "difference": -0.0005
+  },
+  {
+   "channel": "G",
+   "log_exposure": -0.5,
+   "vector": 1.8831,
+   "raster": 1.8826,
+   "difference": -0.0004
+  },
+  {
+   "channel": "R",
+   "log_exposure": -0.5,
+   "vector": 1.406,
+   "raster": 1.4053,
+   "difference": -0.0007
+  },
+  {
+   "channel": "B",
+   "log_exposure": 0.3,
+   "vector": 2.8795,
+   "raster": 2.8789,
+   "difference": -0.0006
+  },
+  {
+   "channel": "G",
+   "log_exposure": 0.3,
+   "vector": 2.3182,
+   "raster": 2.3177,
+   "difference": -0.0006
+  },
+  {
+   "channel": "R",
+   "log_exposure": 0.3,
+   "vector": 1.8623,
+   "raster": 1.8618,
+   "difference": -0.0005
+  }
+ ],
+ "spectral_axes": {
+  "nm": {
+   "intercept": -180.41500232992246,
+   "per_pt": 1.625101722065572,
+   "worst_tick_residual": 0.04386108285495993
+  },
+  "density": {
+   "intercept": 3.906178491627043,
+   "per_pt": -0.013558694564094486,
+   "worst_tick_residual": 0.0003404194537801608
+  }
+ },
+ "line_half_width": {
+  "density": 0.01040474381649806,
+  "log_exposure": 0.013009519636693669
+ }
+}

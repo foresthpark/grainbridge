@@ -6,15 +6,18 @@ does not depend on Capture One; both engines read the same file, so the decode i
 """
 
 import dataclasses
+import functools
 import hashlib
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 import colour
 import numpy as np
 import rawpy
+import spektrafilm
 import tifffile
 from skimage.transform import resize
 from spektrafilm import Simulator, digest_params, init_params
@@ -41,6 +44,8 @@ CASES = [  # film, paper (None for slides), Swift params fixture
 ]
 SPACES = ["sRGB", "ProPhoto RGB"]
 SLIDE_HELPER_PAPER = "fujifilm_crystal_archive_typeii"  # what Look.helperPaper sends for slides
+# Profiles upstream ships at the pin: only these can be compared with upstream.
+UPSTREAM_PROFILES = {path.stem for path in (Path(spektrafilm.__file__).parent / "data/profiles").glob("*.json")}
 
 
 def decode_recipe(long_edge):
@@ -166,6 +171,35 @@ python_render.hits = 0
 python_render.misses = 0
 
 
+@functools.cache
+def catalog_profiles():
+    """The helper's catalog, read once when tests are collected so they can be parametrized by it ([] without a
+    helper; the gated run then fails on the missing helper)."""
+    if not HELPER.exists():
+        return []
+    with tempfile.TemporaryDirectory() as scratch:
+        call, process = start_helper(scratch)
+        profiles = call({"command": "catalog"})[1]["profiles"]
+        process.stdin.close()
+        process.wait()
+    return profiles
+
+
+def source(stock):
+    """Who made a profile, as Catalog.swift's StockSource."""
+    return "negs" if stock["negs_built"] else "fotufilm" if stock["fotufilm"] else "upstream"
+
+
+def default_paper(profiles, stock):
+    """Catalog.defaultPaper: none for slides, else the target print, else a paper of the film's kind, cine first."""
+    if stock["positive"]:
+        return None
+    if stock["target_print"]:
+        return stock["target_print"]
+    kind = [p for p in profiles.values() if p["paper"] and p["bw"] == stock["bw"]]
+    return next((p["id"] for p in kind if p["cine_print"]), kind[0]["id"])
+
+
 def fixture_for(stock):
     """The Swift params fixture for a film from the helper's catalog (negative and cine fixtures are identical)."""
     return "slide" if stock["positive"] else "negative"
@@ -210,6 +244,21 @@ def render_both(helper, image, film, paper, fixture, space, grain, refresh=False
     helper({"command": "save", "render_id": render_id, "output": str(saved),
             "save_options": {"bit_depth": 16, "color_space": space, "copy_metadata": False, "jpeg_quality": 95}})
     return python_rgb, tifffile.imread(saved).astype(np.float64)[..., :3] / 65535
+
+
+def helper_render(helper, image, film, paper, fixture, space="sRGB"):
+    """The helper alone, with the app's params at the image's locked EV, no grain, saved as 16-bit like Apply."""
+    path, _, locked_ev = image
+    params = fixture_params(helper, fixture)
+    params["camera"]["exposure_compensation_ev"] = locked_ev
+    params["io"]["output_color_space"] = space
+    params["film_render"]["grain"]["active"] = False
+    render_id, _ = helper({"command": "render", "input": str(path), "film": film, "paper": paper or SLIDE_HELPER_PAPER,
+                           "params": params, "limit_preview": False, "preview_path": str(helper.dir / "frame.rgba")})
+    saved = helper.dir / "out.tif"
+    helper({"command": "save", "render_id": render_id, "output": str(saved),
+            "save_options": {"bit_depth": 16, "color_space": space, "copy_metadata": False, "jpeg_quality": 95}})
+    return tifffile.imread(saved).astype(np.float64)[..., :3] / 65535
 
 
 def delta_e(reference, candidate, space):

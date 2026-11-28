@@ -23,7 +23,7 @@ MEASUREMENTS = REPO / "docs/measurements"
 SUITE = REPO / "reference/accuracy"
 # Repeat renders are bit-identical on both engines (noise floor 0, 2026-11-27), so the tolerances only absorb
 # rounding in the recorded numbers. A metric may get better freely; worse by more than this fails.
-TOLERANCES = {"_de": 0.001, "_ratio": 0.01, "_ev": 1e-4, "_shift255": 0.05}
+TOLERANCES = {"_de": 0.001, "_ratio": 0.01, "_ev": 1e-4, "_shift255": 0.05, "_level255": 0.05}
 EXPECTED_BACKEND = "GPU"
 
 RESULTS = {}  # test id -> recorded metrics

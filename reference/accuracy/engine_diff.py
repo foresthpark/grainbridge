@@ -1,7 +1,8 @@
 """Compares two helper builds pixel for pixel, for a pin bump of vendor/negs.
 
 Each build runs with its own data folder and its own catalog defaults, with the app's params on top
-(helpers.fixture_params). Every colour film with its target print, on both raws and the chart, sRGB, no grain.
+(helpers.fixture_params). Every film either build ships, on its default paper (Catalog.defaultPaper), on both raws
+and the chart, sRGB, no grain.
 Writes docs/measurements/<date>-engine-diff.md. `just accuracy-engine-diff` also runs the gated suite on the new build,
 which scores it against upstream and against the accepted baseline.
 
@@ -10,36 +11,16 @@ Run: just accuracy-engine-diff OLD_HELPER OLD_DATA NEW_HELPER NEW_DATA
 
 import argparse
 import datetime
-import json
 import sys
 import tempfile
 from pathlib import Path
 
 import numpy as np
-import tifffile
 
 sys.path.insert(0, str(Path(__file__).parent))
 from chart import make_chart  # noqa: E402
-from helpers import FIXTURES, RAWS, REPO, SLIDE_HELPER_PAPER, delta_e, fixture_for, fixture_params, load_input, \
-    make_input, sha256, start_helper  # noqa: E402
-
-FILMS = sorted(stock for stock, info in json.loads((FIXTURES / "upstream-28bf883-colour-stocks.json").read_text()).items()
-               if not info["paper"])
-
-
-def render(helper, image, film, paper, fixture):
-    path, _, locked_ev = image
-    params = fixture_params(helper, fixture)
-    params["camera"]["exposure_compensation_ev"] = locked_ev
-    params["io"]["output_color_space"] = "sRGB"
-    params["film_render"]["grain"]["active"] = False
-    render_id, _ = helper({"command": "render", "input": str(path), "film": film, "paper": paper or SLIDE_HELPER_PAPER,
-                           "params": params, "limit_preview": False, "preview_path": str(helper.dir / "frame.rgba")})
-    saved = helper.dir / "out.tif"
-    helper({"command": "save", "render_id": render_id, "output": str(saved),
-            "save_options": {"bit_depth": 16, "color_space": "sRGB", "copy_metadata": False, "jpeg_quality": 95}})
-    return tifffile.imread(saved).astype(np.float64)[..., :3] / 65535
-
+from helpers import RAWS, REPO, default_paper, delta_e, fixture_for, helper_render, load_input, make_input, sha256, \
+    start_helper  # noqa: E402
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -52,16 +33,17 @@ def main():
         old, old_process = start_helper(old_dir, args.old_helper, args.old_data)
         new, new_process = start_helper(new_dir, args.new_helper, args.new_data)
         catalogs = [{s["id"]: s for s in helper({"command": "catalog"})[1]["profiles"]} for helper in (old, new)]
-        for film in FILMS:
+        films = sorted({stock_id for catalog in catalogs for stock_id, stock in catalog.items() if not stock["paper"]})
+        for film in films:
             if any(film not in catalog for catalog in catalogs):
-                rows.append((film, "-", None, None, "missing from a catalog"))
+                rows.append((film, "-", None, None, "only in the " + ("new" if film in catalogs[1] else "old") + " build"))
                 continue
             stock = catalogs[1][film]
-            paper = None if stock["positive"] else stock["target_print"]
-            note = "" if catalogs[0][film]["target_print"] == stock["target_print"] else "target print changed"
+            paper = default_paper(catalogs[1], stock)
+            note = "" if default_paper(catalogs[0], catalogs[0][film]) == paper else "default paper changed"
             for name, image in images.items():
-                de = delta_e(render(old, image, film, paper, fixture_for(stock)),
-                             render(new, image, film, paper, fixture_for(stock)), "sRGB")
+                de = delta_e(helper_render(old, image, film, paper, fixture_for(stock)),
+                             helper_render(new, image, film, paper, fixture_for(stock)), "sRGB")
                 rows.append((film, name, de.mean(), de.max(), note))
                 print(f"{film} {name}: mean ΔE00 {de.mean():.4f} max {de.max():.3f} {note}", flush=True)
         for process in (old_process, new_process):

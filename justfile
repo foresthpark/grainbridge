@@ -55,6 +55,10 @@ accuracy-engine-diff old_helper old_data new_helper new_data:
 test-parity *args:
     uv run --project reference pytest reference/accuracy/test_engine.py -q {{args}}
 
+# Kodak Portra 400's stored profile against Kodak's datasheet (reference/datasheets/portra_400/README.md).
+datasheets:
+    uv run --project reference pytest reference/datasheets -q -s -rx
+
 # Guide to every stock the pinned engine ships: what defines it, its numbers and a sample render.
 stock-guide:
     uv run --project reference python reference/stock_guide.py

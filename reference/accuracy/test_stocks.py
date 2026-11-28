@@ -1,7 +1,7 @@
-"""Every colour stock Film Bridge shows, the synthetic chart, flat-patch grain, exposure offsets and the noise floor.
+"""Every upstream stock Film Bridge shows (colour and B&W), the chart, flat-patch grain, exposure and the noise floor.
 
-Films and papers come from the upstream colour-stock fixture; each film's target print and slide flag come from the
-helper's own catalog, as Catalog.swift reads them.
+Films and papers are the helper's catalog entries that upstream also ships at the pin (the others are in
+test_extra_stocks.py). Each film's paper follows Catalog.swift's defaultPaper.
 """
 
 import json
@@ -10,12 +10,14 @@ import numpy as np
 import pytest
 
 from chart import FLAT_LINEAR, interior, make_chart
-from helpers import FIXTURES, delta_e, fixture_for, load_input, render_both
+from helpers import FIXTURES, UPSTREAM_PROFILES, catalog_profiles, default_paper, delta_e, fixture_for, load_input, \
+    render_both
 
 STOCKS = json.loads((FIXTURES / "upstream-28bf883-colour-stocks.json").read_text())
-FILMS = sorted(stock for stock, info in STOCKS.items() if not info["paper"])
-PAPERS = sorted(stock for stock, info in STOCKS.items() if info["paper"])
-PAPER_TEST_FILM = "kodak_portra_400"
+UPSTREAM = [stock for stock in catalog_profiles() if stock["id"] in UPSTREAM_PROFILES]
+FILMS = sorted(stock["id"] for stock in UPSTREAM if not stock["paper"])
+PAPERS = sorted(stock["id"] for stock in UPSTREAM if stock["paper"])
+PAPER_TEST_FILMS = {False: "kodak_portra_400", True: "kodak_doublex"}  # by the paper's B&W flag
 GRAIN_FILMS = ["kodak_portra_400", "kodak_ektar_100", "kodak_kodachrome_64", "kodak_vision3_500t"]
 FORMATS_MM = [36.0, 56.0, 70.0]  # 135, 645 and 6x6, 6x7
 EV_OFFSETS = [-2.0, 2.0]
@@ -38,9 +40,9 @@ def chart():
 
 
 def target(catalog, film):
-    """(paper, fixture) as the app would render this film: its target print, or none for slides."""
+    """(paper, fixture) as the app would render this film (Catalog.defaultPaper)."""
     stock = catalog[film]
-    return (None if stock["positive"] else stock["target_print"]), fixture_for(stock)
+    return default_paper(catalog, stock), fixture_for(stock)
 
 
 def check_no_grain(python_rgb, helper_rgb, space, label, record):
@@ -64,9 +66,9 @@ def test_film_with_target_print(helper, catalog, image, film, space, refresh, re
 
 @pytest.mark.parametrize("paper", PAPERS)
 def test_paper(helper, catalog, image, paper, refresh, record):
-    python_rgb, helper_rgb = render_both(helper, image, PAPER_TEST_FILM, paper, "negative", "sRGB", grain=False,
-                                         refresh=refresh)
-    check_no_grain(python_rgb, helper_rgb, "sRGB", f"{image[0].stem} {PAPER_TEST_FILM}/{paper}", record)
+    film = PAPER_TEST_FILMS[catalog[paper]["bw"]]
+    python_rgb, helper_rgb = render_both(helper, image, film, paper, "negative", "sRGB", grain=False, refresh=refresh)
+    check_no_grain(python_rgb, helper_rgb, "sRGB", f"{image[0].stem} {film}/{paper}", record)
 
 
 @pytest.mark.parametrize("film", FILMS)

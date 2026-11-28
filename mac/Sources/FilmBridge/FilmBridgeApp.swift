@@ -79,6 +79,7 @@ private func showAbout() {
     let credits = """
     Film modeling powered by spektrafilm by Andrea Volpato (GPL-3.0; profiles CC BY-SA 4.0).
     GPU engine: Negs by Noah Haasis, with contributions from yosoyelchris, built on spektrafilm-rs by turbasvin (GPL-3.0).
+    Additional film profiles: Negs-built profiles by Noah Haasis; Fotufilm profiles by MUAStudio Inc. (both CC BY-SA 4.0).
     Raw decoding: rawler and LibRaw (LGPL-2.1; LibRaw also CDDL-1.0).
     Film Bridge is free software under the GPL-3.0. Licence texts: Film Bridge > Show licences.
     """
