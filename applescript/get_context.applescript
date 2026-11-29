@@ -18,7 +18,7 @@ tell application "Capture One"
 		set report to report & "captures_folder: " & (POSIX path of (captures of doc as alias)) & linefeed
 	end try
 	if (count of argv) > 0 then
-		set selectedVariants to {first variant of (first image of doc whose path is (item 1 of argv))}
+		set selectedVariants to {first variant of my imageAt(doc, item 1 of argv)}
 	else
 		set selectedVariants to selected variants
 	end if
@@ -41,3 +41,18 @@ tell application "Capture One"
 	return report
 end tell
 end run
+
+-- The image at a path: in the current collection, else in a catalog's All Images. A document's own `images`
+-- are only the current collection's (checked 2026-11-29).
+on imageAt(doc, targetPath)
+	tell application "Capture One"
+		set found to (images of doc whose path is targetPath)
+		if (count of found) is 0 then
+			try
+				set found to (images of collection "All Images" of doc whose path is targetPath)
+			end try
+		end if
+		if (count of found) is 0 then error "Capture One has no image at " & targetPath
+		return item 1 of found
+	end tell
+end imageAt

@@ -173,6 +173,11 @@ enum CaptureOne {
     }
 
     /// Puts `rect` (fractions of the frame, top-left origin) on the image at `path` as its Capture One crop.
+    /// Collects a result in the document's "Grain Bridge" album, made if missing. Cosmetic: a failure is ignored.
+    static func addToAlbum(_ path: URL) async {
+        _ = try? await runScript("add_to_album", [path.path])
+    }
+
     static func setCrop(_ rect: CGRect, on path: URL) async throws {
         let result = try await runScript("set_crop", [path.path] + [rect.minX, rect.minY, rect.width, rect.height].map { String(Double($0)) })
         guard result == "ok" else { throw EngineError(message: "Capture One could not crop \(path.lastPathComponent):\(result.dropFirst(6))") }

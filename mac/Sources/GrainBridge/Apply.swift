@@ -78,6 +78,7 @@ extension BridgeModel {
                 do { try await CaptureOne.setCrop(crop, on: placed) }
                 catch { status = "Added \(placed.lastPathComponent) to Capture One uncropped: \(error.localizedDescription) Crop it there like the original." }
             }
+            await CaptureOne.addToAlbum(placed)
         } catch {
             status = nil
             errorMessage = error.localizedDescription

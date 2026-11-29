@@ -28,10 +28,17 @@ struct Adjustments: View {
             }
 
             if model.look.paper != nil, let catalog = model.catalog, let film = catalog.stock(model.look.film) {
-                Picker("Print paper", selection: $model.look.paper) {
+                // A paper's development time is its own, so a new paper starts at its default.
+                Picker("Print paper", selection: Binding(get: { model.look.paper }, set: { paper in
+                    var look = model.look
+                    look.paper = paper
+                    look.printDevelopmentMinutes = nil
+                    model.look = look
+                })) {
                     ForEach(catalog.papers(for: film)) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
+            developmentControls
 
             Picker("Film format", selection: $model.look.formatLongEdgeMM) {
                 ForEach(Self.formats, id: \.longEdgeMM) { Text($0.label).tag($0.longEdgeMM) }
@@ -76,7 +83,24 @@ struct Adjustments: View {
             Button("Save") { if !presetName.isEmpty { model.saveCurrentLookAsPreset(named: presetName) } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Keeps the film, paper, format, metering, exposure and grain.")
+            Text("Keeps the film, paper, development, format, metering, exposure and grain.")
+        }
+    }
+
+    /// How long the film and the paper develop, for B&W stocks measured at several times.
+    @ViewBuilder private var developmentControls: some View {
+        let film = model.catalog?.stock(model.look.film)
+        let paper = model.look.paper.flatMap { model.catalog?.stock($0) }
+        if let film, film.hasDevelopmentChoice {
+            DevelopmentPicker(title: "Development", times: film.developmentTimes, minutes: $model.look.filmDevelopmentMinutes)
+        }
+        if let paper, paper.hasDevelopmentChoice {
+            DevelopmentPicker(title: "Print development", times: paper.developmentTimes, minutes: $model.look.printDevelopmentMinutes)
+        }
+        if film?.hasDevelopmentChoice == true || paper?.hasDevelopmentChoice == true {
+            Text("Longer development gives more contrast and density.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -93,6 +117,20 @@ struct Adjustments: View {
         case .subject: "Brightens the centre of the frame. Upstream's default."
         case .balanced: "Averages the whole frame."
         case .highlights: "Protects bright areas. The rest of the image gets darker."
+        }
+    }
+}
+
+/// "Stock default", then each time the stock was measured at. The catalog does not say which time is the default.
+private struct DevelopmentPicker: View {
+    let title: String
+    let times: [Double]
+    @Binding var minutes: Double?
+
+    var body: some View {
+        Picker(title, selection: $minutes) {
+            Text("Stock default").tag(Double?.none)
+            ForEach(times, id: \.self) { Text("\($0.formatted()) min").tag(Optional($0)) }
         }
     }
 }

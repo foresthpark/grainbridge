@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The film model (spektrafilm)
+    url: https://github.com/andreavolpato/spektrafilm/issues
+    about: Problems with how a film stock is modelled, not with Grain Bridge.
+  - name: The GPU engine and Negs-built profiles (Negs)
+    url: https://github.com/noahhaasis/negs/issues
+    about: Problems in the engine Grain Bridge uses, or in a profile marked "Negs".

@@ -18,6 +18,11 @@ UPSTREAM = [stock for stock in catalog_profiles() if stock["id"] in UPSTREAM_PRO
 FILMS = sorted(stock["id"] for stock in UPSTREAM if not stock["paper"])
 PAPERS = sorted(stock["id"] for stock in UPSTREAM if stock["paper"])
 PAPER_TEST_FILMS = {False: "kodak_portra_400", True: "kodak_doublex"}  # by the paper's B&W flag
+# B&W development (Look.filmDevelopmentMinutes / printDevelopmentMinutes): every time other than the default
+# (upstream's middle entry) of each upstream stock measured at several. The helper's field and upstream's differ.
+DEVELOPMENT = [(stock["id"], minutes) for stock in UPSTREAM if len(stock["development_times"]) > 1
+               for index, minutes in enumerate(stock["development_times"])
+               if index != (len(stock["development_times"]) - 1) // 2]
 GRAIN_FILMS = ["kodak_portra_400", "kodak_ektar_100", "kodak_kodachrome_64", "kodak_vision3_500t"]
 FORMATS_MM = [36.0, 56.0, 70.0]  # 135, 645 and 6x6, 6x7
 EV_OFFSETS = [-2.0, 2.0]
@@ -79,6 +84,31 @@ def test_chart(helper, catalog, chart, film, refresh, record):
     de = check_no_grain(python_rgb, helper_rgb, "sRGB", f"chart {film}/{paper}", record).reshape(python_rgb.shape[:2])
     worst = max(regions, key=lambda name: de[interior(regions[name], 0)].mean())
     print(f"  worst region {worst}: mean ΔE {de[interior(regions[worst], 0)].mean():.4f}")
+
+def development(catalog, stock, minutes):
+    """(film, paper, helper fields, upstream fields) for developing `stock` (a film or a paper) for `minutes`."""
+    if catalog[stock]["paper"]:
+        film, paper, stage = PAPER_TEST_FILMS[catalog[stock]["bw"]], stock, "print_render"
+    else:
+        film, paper, stage = stock, default_paper(catalog, catalog[stock]), "film_render"
+    return film, paper, {f"{stage}.development_time": minutes}, {f"{stage}.chemistry.development_time": minutes}
+
+
+@pytest.mark.parametrize(("stock", "minutes"), DEVELOPMENT, ids=[f"{s}-{m:g}min" for s, m in DEVELOPMENT])
+def test_development_time(helper, catalog, image, stock, minutes, refresh, record):
+    film, paper, helper_fields, python_fields = development(catalog, stock, minutes)
+    python_rgb, helper_rgb = render_both(helper, image, film, paper, "negative", "sRGB", grain=False, refresh=refresh,
+                                         helper_only=helper_fields, python_only=python_fields)
+    check_no_grain(python_rgb, helper_rgb, "sRGB", f"{image[0].stem} {film}/{paper} {stock} {minutes:g} min", record)
+
+
+@pytest.mark.parametrize(("stock", "minutes"), DEVELOPMENT, ids=[f"{s}-{m:g}min" for s, m in DEVELOPMENT])
+def test_development_time_chart(helper, catalog, chart, stock, minutes, refresh, record):
+    (image, _) = chart
+    film, paper, helper_fields, python_fields = development(catalog, stock, minutes)
+    python_rgb, helper_rgb = render_both(helper, image, film, paper, "negative", "sRGB", grain=False, refresh=refresh,
+                                         helper_only=helper_fields, python_only=python_fields)
+    check_no_grain(python_rgb, helper_rgb, "sRGB", f"chart {film}/{paper} {stock} {minutes:g} min", record)
 
 
 @pytest.mark.parametrize("ev_offset", EV_OFFSETS)

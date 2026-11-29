@@ -17,29 +17,52 @@ extension BridgeModel {
     }
 
     /// Renders every film's thumbnail with its own target print and the current settings.
-    /// A newer call (or a new image) stops an older run between films.
+    /// A newer call (or a new image) stops an older run between films. A development time change redraws only the
+    /// selected film's thumbnail: the others always show their stock's default development.
     func renderThumbnails() async {
         guard let current = image, let catalog, let engine, let ev = current.lockedEV[look.metering] else { return }
         let key = ThumbnailKey(input: current.input, whiteBalance: current.whiteBalance, ev: ev, exposureEV: look.exposureEV,
                                formatLongEdgeMM: look.formatLongEdgeMM, grainActive: look.grainActive)
-        guard key != thumbnailKey else { return }
+        let selected = catalog.stock(look.film).map { thumbnailLook(for: $0, in: catalog) }
+        let development = [selected?.filmDevelopmentMinutes, selected?.printDevelopmentMinutes]
+        if key == thumbnailKey {
+            guard development != thumbnailDevelopment, let film = catalog.stock(look.film) else { return }
+            thumbnailDevelopment = development
+            _ = await renderThumbnail(film, catalog: catalog, image: current, engine: engine, key: key)
+            return
+        }
         thumbnailKey = key
+        thumbnailDevelopment = development
         for film in catalog.films {
-            guard thumbnailKey == key else { return }
-            var filmLook = look
-            filmLook.film = film.id
-            filmLook.paper = catalog.defaultPaper(for: film)
-            var command = renderCommand(look: filmLook, image: current, outputSpace: "sRGB")
-            command["command"] = .string("thumbnail")
-            command["long_side"] = .number(Double(Self.thumbnailLongSide))
-            command["limit_preview"] = nil
-            do {
-                let (_, reply) = try await engine.request(command)
-                let frame = try loadFrame(reply, path: command["preview_path"]!.string)
-                if thumbnailKey == key { thumbnails[film.id] = frame }
-            } catch {
-                return // a missing thumbnail is cosmetic; the main preview reports real errors
-            }
+            guard thumbnailKey == key, await renderThumbnail(film, catalog: catalog, image: current, engine: engine, key: key)
+            else { return }
+        }
+    }
+
+    /// The look a film's thumbnail shows: its target print, and the chosen development only for the selected film
+    /// (the print's only while the thumbnail's paper is the chosen one).
+    func thumbnailLook(for film: Stock, in catalog: Catalog) -> Look {
+        var filmLook = film.id == look.film ? look : look.atDefaultDevelopment
+        filmLook.film = film.id
+        filmLook.paper = catalog.defaultPaper(for: film)
+        if filmLook.paper != look.paper { filmLook.printDevelopmentMinutes = nil }
+        return filmLook
+    }
+
+    /// False when the helper failed: a missing thumbnail is cosmetic, and the main preview reports real errors.
+    private func renderThumbnail(_ film: Stock, catalog: Catalog, image current: OpenImage, engine: EngineClient,
+                                 key: ThumbnailKey) async -> Bool {
+        var command = renderCommand(look: thumbnailLook(for: film, in: catalog), image: current, outputSpace: "sRGB")
+        command["command"] = .string("thumbnail")
+        command["long_side"] = .number(Double(Self.thumbnailLongSide))
+        command["limit_preview"] = nil
+        do {
+            let (_, reply) = try await engine.request(command)
+            let frame = try loadFrame(reply, path: command["preview_path"]!.string)
+            if thumbnailKey == key { thumbnails[film.id] = frame }
+            return true
+        } catch {
+            return false
         }
     }
 }

@@ -17,6 +17,15 @@ app:
 release version="0.1.0":
     VERSION={{version}} mac/release.sh
 
+# Builds the release pkg and publishes it as a GitHub release: tags HEAD v<version>, pushes, uploads the pkg.
+# Commit first: the tag must be the exact source the pkg was built from (GPL). Add --prerelease for a beta build.
+publish version *flags:
+    test -z "$(git status --porcelain)" || { echo "Commit your changes first: the release tag must match the pkg's source."; exit 1; }
+    VERSION={{version}} mac/release.sh
+    git tag -a v{{version}} -m "Grain Bridge {{version}}"
+    git push origin HEAD v{{version}}
+    gh release create v{{version}} mac/build/Grain-Bridge-{{version}}.pkg --title "Grain Bridge {{version}}" --generate-notes {{flags}}
+
 # Adds "Open raw in Grain Bridge" and "Open Capture One edit in Grain Bridge" to Capture One's Scripts menu (Capture One may need a restart to list it).
 install-c1-script:
     mkdir -p "$HOME/Library/Scripts/Capture One Scripts"

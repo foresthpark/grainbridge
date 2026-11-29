@@ -46,13 +46,13 @@ It is built around three goals:
 - **Real previews.** The preview, the grain loupe and every thumbnail are renders of the film model, not LUT approximations. Previews follow a dragged slider at a reduced size and sharpen when you let go.
 - **Compare tools.** Hold `\` to see the original. Slide and side-by-side views. Pin several looks and see them in a compare grid, each cell the same image or the same 100% crop.
 - **Grain loupe.** A 100% view of any part of the image, with grain at its true size for the film format and crop.
-- **Darkroom controls.** Film format (135, 645 or 6x6, 6x7), print paper, metering (subject, balanced, highlights), exposure and grain. Exposure is measured once per image and locked, so every stock and every Apply uses the same exposure.
+- **Darkroom controls.** Film format (135, 645 or 6x6, 6x7), print paper, B&W development time, metering (subject, balanced, highlights), exposure and grain. Exposure is measured once per image and locked, so every stock and every Apply uses the same exposure.
 - **Open from the raw.** By default the film develops from your raw file in floating point, with its full highlight range. Capture One's white balance is matched automatically, and your Capture One crop goes onto the result.
 - **Or from your Capture One edit.** Every edit you made in Capture One, exported as a 16-bit TIFF, for images where local adjustments should go into the film.
 - **Apply to Capture One.** A full-resolution 16-bit ProPhoto TIFF lands next to the original as `<raw>_sf_<film>.tif`. Nothing is overwritten.
 - **Re-edit.** Open a result again and its film and settings are restored.
 - **Presets, quick apply and batch.** Save looks as presets, apply one from Capture One's Scripts menu or the menu bar without opening the window, or apply a look to many selected images at once.
-- **Runs locally.** No image or metadata leaves your Mac.
+- **Runs locally.** No image or metadata leaves your Mac. The one network request is an optional update check.
 
 ## How it works
 
@@ -88,8 +88,8 @@ Download `Grain-Bridge-<version>.pkg` and open it. The installer puts Grain Brid
 ### Build from source
 
 ```sh
-git clone --recurse-submodules https://github.com/foresthpark/spektrafilm-c1-plugin.git
-cd spektrafilm-c1-plugin
+git clone --recurse-submodules https://github.com/foresthpark/grainbridge.git
+cd grainbridge
 just setup-mac      # fetch the pinned Negs engine, build its helper, set up the Python reference
 just app            # build "Grain Bridge.app" in mac/build and open it
 just install-c1-script
@@ -122,6 +122,7 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 - **Metering:** subject (centre weighted), balanced (average) or highlights (protects bright areas). The exposure is measured once per image and metering, with upstream's own metering, and shown as a locked line.
 - **Exposure:** adds to the locked exposure, from −2 to +2 EV.
 - **Grain:** on or off.
+- **Development (B&W):** for B&W films and papers measured at several development times, choose one: **Stock default**, or a time in minutes (HP5 Plus: 6.5, 9.5 or 14 min). Longer development gives more contrast and density; print brightness moves a little too, as in a darkroom. Changing film or paper goes back to its default. Pin two times of one film to compare them.
 
 ### Compare
 
@@ -141,6 +142,8 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 
 Outside Edit With, the result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` and so on when that name exists. Your original variant is not changed. Open the result again later and its look is restored for re-editing.
 
+Every result is also added to a **Grain Bridge** album in the document, made the first time, so all your film versions are in one place.
+
 ### Presets, quick apply and batch
 
 - **Save as preset** keeps the current look. Rename, duplicate, export, import and delete presets from the right-click menu.
@@ -157,7 +160,9 @@ Outside Edit With, the result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` an
 | Return          | Apply                                               |
 | Click the photo | Move the grain loupe (when it is on)                |
 
-**Help > Copy diagnostics** copies versions and timings, without file names or paths, for bug reports.
+**Help > Copy diagnostics** copies versions, your setup (Mac model, session or catalog, how the image was opened, the camera model) and timings for bug reports. File names and paths are left out, also from error messages. Remove the camera line before sending if you prefer.
+
+**Help > Check for updates** asks GitHub whether a newer Grain Bridge is out. On the second launch Grain Bridge asks once whether to check automatically, each time it opens; change it in Settings, where **Include beta versions** also offers pre-releases.
 
 ## Raw file or Capture One edit
 
@@ -215,6 +220,7 @@ A separate check, `just datasheets`, compares Kodak Portra 400's profile with Ko
 ## Your files and privacy
 
 - **Everything runs locally.** No image, metadata or telemetry leaves your Mac.
+- **The only network request** is the update check, if you allow it or ask for it: one anonymous request to GitHub for this project's releases. Nothing about you, your images or your use of the app is sent.
 - **Your raw files are only read.** Grain Bridge never writes, moves or deletes them.
 - **Results never overwrite anything.** Each gets a new name.
 - **Temporary files** (exports, previews, loupe crops) live in Grain Bridge's own folders and are deleted when an image closes or the app quits.
@@ -278,6 +284,7 @@ Results you applied stay in your Capture One sessions and catalogs.
 | `just stock-guide`              | Write the stock guide                                                |
 | `just install-c1-script`        | Install the Capture One Scripts menu entries                         |
 | `just release <version>`        | Signed, notarized installer pkg                                      |
+| `just publish <version>`        | Build the pkg, tag, push and publish it as a GitHub release (commit first; `--prerelease` for a beta) |
 
 The accuracy suite and some app tests need test raws in `test_raws/` (not in the repository). Live tests that drive Capture One are opt-in with `GRAINBRIDGE_LIVE_C1=1` and run only on throwaway Capture One documents.
 
@@ -297,11 +304,10 @@ The accuracy suite and some app tests need test raws in `test_raws/` (not in the
 - On the raw route, Capture One's local adjustments, curves, grading, noise reduction and lens corrections do not reach the film. No lens correction is applied on that route.
 - Zoom beyond about 1.8× shows the helper's 12-megapixel preview magnified. Use the grain loupe for a true 100% view.
 - Glare varies slightly between renders, so the same look applied twice is not guaranteed to be pixel-identical.
-- B&W development time is not adjustable; each stock's default is used.
 
 ## Contributing and bug reports
 
-Report bugs and ideas in [GitHub issues](https://github.com/foresthpark/spektrafilm-c1-plugin/issues). Include the output of **Help > Copy diagnostics**: versions and timings, with no file names or paths.
+Report bugs and ideas in [GitHub issues](https://github.com/foresthpark/grainbridge/issues). Include the output of **Help > Copy diagnostics**: versions, setup and timings, with no file names or paths.
 
 - **App and Capture One problems** belong here. Run `just test` before sending a pull request.
 - **How a film renders** is the engine's and the profiles' job. Report a difference from upstream spektrafilm here, with the stock and settings, since the accuracy suite should catch it. Report a problem with the film model itself to [spektrafilm](https://github.com/andreavolpato/spektrafilm/issues), and one in the GPU port or the Negs-built profiles to [Negs](https://github.com/noahhaasis/negs/issues).

@@ -58,6 +58,11 @@ final class BridgeModel {
     var isBatchCancelled = false
     var status: String?
     var errorMessage: String?
+    /// A newer release found by the update check (Updates.swift), shown as a banner.
+    var availableUpdate: AvailableRelease?
+    var isAskingUpdateConsent = false
+    /// GitHub's releases list; replaced in tests.
+    var fetchReleases: () async throws -> Data = Updates.fetch
     private(set) var backend: String?
     /// The grain loupe, when shown (Loupe.swift).
     var loupe: Loupe?
@@ -66,6 +71,8 @@ final class BridgeModel {
     /// Film id to its small render on the open image (Thumbnails.swift).
     var thumbnails: [String: CGImage] = [:]
     var thumbnailKey: ThumbnailKey?
+    /// The selected film's development times its thumbnail was drawn with (Thumbnails.swift).
+    var thumbnailDevelopment: [Double?] = []
     /// The last time each stage took, for Help > Copy diagnostics.
     var timings: [String: Duration] = [:]
     /// The export decoded once for cutting loupe crops. Freed when another image opens.

@@ -13,6 +13,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let update = model.availableUpdate { UpdateBanner(model: model, update: update) }
             if let message = model.errorMessage {
                 Text(message)
                     .foregroundStyle(.white)
@@ -35,6 +36,12 @@ struct ContentView: View {
         .onChange(of: model.look) { Task { await model.lookChanged(isDragging: isDragging) } }
         .onAppear(perform: installCompareKey)
         .sheet(isPresented: $isShowingBatch) { BatchSheet(model: model) }
+        .alert("Check for Grain Bridge updates at launch?", isPresented: $model.isAskingUpdateConsent) {
+            Button("Check automatically") { Task { await model.setUpdateConsent(true) } }
+            Button("Don't check", role: .cancel) { Task { await model.setUpdateConsent(false) } }
+        } message: {
+            Text("Grain Bridge asks GitHub for its latest version. Nothing else is sent. You can change this in Settings, and check any time from Help.")
+        }
     }
 
     @ToolbarContentBuilder
@@ -57,6 +64,24 @@ struct ContentView: View {
             Button(model.isApplying ? "Applying" : "Apply") { Task { await model.apply() } }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.preview == nil || model.isApplying || model.isPlacing)
+        }
+    }
+
+    /// A newer release, from the update check (Updates.swift).
+    private struct UpdateBanner: View {
+        let model: BridgeModel
+        let update: AvailableRelease
+
+        var body: some View {
+            HStack {
+                Text("Grain Bridge \(update.version) is available.")
+                Spacer()
+                Button("Download") { NSWorkspace.shared.open(update.download) }
+                Button("Release notes") { NSWorkspace.shared.open(update.page) }
+                Button("Skip this version") { model.skipAvailableUpdate() }
+            }
+            .padding(8)
+            .background(Color.accentColor.opacity(0.15))
         }
     }
 

@@ -71,8 +71,11 @@ struct StockList: View {
             get: { model.look.film },
             set: { id in
                 guard let id, let film = catalog.stock(id) else { return }
-                model.look.film = id
-                model.look.paper = catalog.defaultPaper(for: film)
+                // Development times belong to one stock, so a new film starts at its defaults. One assignment, one render.
+                var look = model.look.atDefaultDevelopment
+                look.film = id
+                look.paper = catalog.defaultPaper(for: film)
+                model.look = look
             }
         )
     }

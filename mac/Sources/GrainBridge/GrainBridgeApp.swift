@@ -10,7 +10,11 @@ struct GrainBridgeApp: App {
         Window("Grain Bridge", id: "main") {
             ContentView(model: model)
                 .frame(minWidth: 1000, minHeight: 640)
-                .task { await model.start() }
+                .task {
+                    await model.start()
+                    model.noteLaunch()
+                    await model.checkForUpdates(manual: false)
+                }
                 // Capture One's Scripts menu sends grainbridge://open-selected?source=raw or ?source=edit.
                 // Its right-click Open With hands over the original file: that image is the selection, so it opens
                 // with the default source from Settings. Edit With hands over a TIFF it just made, which Apply
@@ -47,6 +51,7 @@ struct GrainBridgeApp: App {
             CommandGroup(replacing: .help) {
                 Button("Keyboard shortcuts", action: showKeyboardMap)
                 Button("Copy diagnostics") { Task { await model.copyDiagnostics() } }
+                Button("Check for updates…") { Task { await model.checkForUpdates(manual: true) } }
             }
             CommandGroup(replacing: .appInfo) {
                 Button("About Grain Bridge", action: showAbout)

@@ -79,3 +79,19 @@ def make_chart():
 def interior(region, margin=EDGE_MARGIN_PX):
     top, bottom, left, right = region
     return slice(top + margin, bottom - margin), slice(left + margin, right - margin)
+
+
+def ramp_contrast(srgb, regions):
+    """Mid-tone contrast of a render in L* per stop: the neutral ramp's steps nearest 0.045 and 0.36 linear (three
+    stops). For B&W development, where a longer time must never lower it."""
+    top, bottom, left, right = regions["neutral_ramp"]
+    steps = np.concatenate([[0.0], np.logspace(-3.5, 0, 23)])
+    width = (right - left) // 24
+
+    def lightness(index):
+        patch = srgb[top + 20:bottom - 20, left + index * width + 20:left + (index + 1) * width - 20]
+        return colour.XYZ_to_Lab(colour.sRGB_to_XYZ(patch))[..., 0].mean()
+
+    low, high = int(np.argmin(abs(steps - 0.045))), int(np.argmin(abs(steps - 0.36)))
+    return (lightness(high) - lightness(low)) / np.log2(steps[high] / steps[low])
+

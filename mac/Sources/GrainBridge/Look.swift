@@ -30,6 +30,10 @@ struct Look: Codable, Equatable {
     var exposureEV = 0.0
     var grainActive = true
     var metering = Metering.subject
+    /// Minutes the film and the paper develop, from the stock's measured times; nil is the stock's default.
+    /// Only B&W stocks have a choice. Optional, so looks saved before these existed still decode.
+    var filmDevelopmentMinutes: Double?
+    var printDevelopmentMinutes: Double?
 
     /// A cleaned copy: a missing paper, or one of the wrong kind (colour for B&W or the reverse), becomes the
     /// film's default paper; slides lose theirs.
@@ -43,6 +47,10 @@ struct Look: Codable, Equatable {
         if let paper = look.paper, catalog.stock(paper)?.isPaper != true {
             throw EngineError(message: "Unknown paper: \(paper)")
         }
+        // A time the stock was not measured at (another film's, a colour stock, a slide) is the default again.
+        if let minutes = filmDevelopmentMinutes, !stock.developmentTimes.contains(minutes) { look.filmDevelopmentMinutes = nil }
+        let paperTimes = look.paper.flatMap(catalog.stock)?.developmentTimes ?? []
+        if let minutes = printDevelopmentMinutes, !paperTimes.contains(minutes) { look.printDevelopmentMinutes = nil }
         guard Look.formatRangeMM.contains(formatLongEdgeMM) else {
             throw EngineError(message: "Film format out of range: \(formatLongEdgeMM)")
         }
@@ -67,7 +75,17 @@ struct Look: Codable, Equatable {
         fields["camera.exposure_compensation_ev"] = .number(lockedEV + exposureEV)
         fields["camera.film_format_mm"] = .number(formatLongEdgeMM * cropFraction)
         fields["film_render.grain.active"] = .bool(grainActive)
+        if let filmDevelopmentMinutes { fields["film_render.development_time"] = .number(filmDevelopmentMinutes) }
+        if let printDevelopmentMinutes { fields["print_render.development_time"] = .number(printDevelopmentMinutes) }
         return fields
+    }
+
+    /// The look with each stock at its default development, for another film's thumbnail.
+    var atDefaultDevelopment: Look {
+        var look = self
+        look.filmDevelopmentMinutes = nil
+        look.printDevelopmentMinutes = nil
+        return look
     }
 
     /// Fields for the render that measures the locked EV: upstream's own metering inside the engine,

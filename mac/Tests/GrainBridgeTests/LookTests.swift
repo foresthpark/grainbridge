@@ -59,6 +59,54 @@ final class LookTests: XCTestCase {
         }
     }
 
+    /// B&W stocks carry their measured development times; only those with two or more offer a choice.
+    func testDevelopmentTimesComeFromTheCatalog() throws {
+        XCTAssertEqual(catalog.stock("ilford_hp5_plus")?.developmentTimes, [6.5, 9.5, 14])
+        XCTAssertEqual(catalog.stock("kodak_2302")?.developmentTimes, [2, 3.5, 5, 7, 9])
+        let choices = Set(catalog.stocks.filter(\.hasDevelopmentChoice).map(\.id))
+        XCTAssertEqual(choices, ["fujifilm_acros_100_ii", "ilford_delta_3200", "ilford_fp4_plus", "ilford_hp5_plus",
+                                 "kodak_tmax_100", "kodak_doublex", "kodak_2302"])
+        XCTAssertFalse(try XCTUnwrap(catalog.stock("kodak_portra_400")).hasDevelopmentChoice)
+    }
+
+    /// A time the stock was not measured at goes back to the default: another film's, a colour stock's, a slide's.
+    func testValidationKeepsOnlyTheStocksOwnTimes() throws {
+        var look = Look(film: "ilford_hp5_plus", filmDevelopmentMinutes: 14)
+        XCTAssertEqual(try look.validated(in: catalog).filmDevelopmentMinutes, 14)
+        look.filmDevelopmentMinutes = 9  // FP4's, not HP5's
+        XCTAssertNil(try look.validated(in: catalog).filmDevelopmentMinutes)
+        XCTAssertNil(try Look(film: "kodak_portra_400", filmDevelopmentMinutes: 6.5).validated(in: catalog).filmDevelopmentMinutes)
+        let doubleX = try Look(film: "kodak_doublex", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5).validated(in: catalog)
+        XCTAssertEqual(doubleX.paper, "kodak_2302")
+        XCTAssertEqual(doubleX.printDevelopmentMinutes, 3.5)
+        let onMultigrade = try Look(film: "ilford_hp5_plus", paper: "ilford_mgrc_deluxe_grade2", printDevelopmentMinutes: 3.5)
+            .validated(in: catalog)
+        XCTAssertNil(onMultigrade.printDevelopmentMinutes, "2302's time is not Multigrade's")
+    }
+
+    /// The helper gets the times only when chosen; otherwise its defaults (null) stand.
+    func testDevelopmentOverrides() {
+        let plain = Look(film: "ilford_hp5_plus").overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+        XCTAssertNil(plain["film_render.development_time"])
+        XCTAssertNil(plain["print_render.development_time"])
+        let chosen = Look(film: "kodak_doublex", paper: "kodak_2302", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5)
+            .overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+        XCTAssertEqual(chosen["film_render.development_time"], .number(9))
+        XCTAssertEqual(chosen["print_render.development_time"], .number(3.5))
+        XCTAssertNil(Look(film: "kodak_doublex", filmDevelopmentMinutes: 9).meteringOverrides()["film_render.development_time"],
+                     "development does not change the metered exposure")
+    }
+
+    /// Looks, presets and render records saved before development times existed still decode, at the defaults.
+    func testOlderLooksDecode() throws {
+        let old = #"{"schema":1,"film":"ilford_hp5_plus","paper":"ilford_mgrc_deluxe_grade2","formatLongEdgeMM":36,"exposureEV":0,"grainActive":true,"metering":"subject"}"#
+        let look = try JSONDecoder().decode(Look.self, from: Data(old.utf8))
+        XCTAssertNil(look.filmDevelopmentMinutes)
+        XCTAssertNil(look.printDevelopmentMinutes)
+        let chosen = Look(film: "ilford_hp5_plus", filmDevelopmentMinutes: 14)
+        XCTAssertEqual(try JSONDecoder().decode(Look.self, from: JSONEncoder().encode(chosen)), chosen)
+    }
+
     func testValidationRejectsBadLooks() {
         let bad = [
             Look(film: "kodak_nope"),
@@ -73,8 +121,8 @@ final class LookTests: XCTestCase {
 
     /// The helper silently ignores unknown fields, so a typo here would change nothing and fail no render.
     func testEveryOverrideExistsInHelperDefaults() throws {
-        for film in ["kodak_portra_400", "kodak_kodachrome_64"] {
-            let look = try Look(film: film).validated(in: catalog)
+        let doubleX = Look(film: "kodak_doublex", paper: "kodak_2302", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5)
+        for look in try [Look(film: "kodak_portra_400"), Look(film: "kodak_kodachrome_64"), doubleX].map({ try $0.validated(in: catalog) }) {
             let paths = Array(look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB").keys)
                 + Array(look.meteringOverrides().keys)
             for path in paths { XCTAssertTrue(catalog.defaults.contains(path: path), path) }

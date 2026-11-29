@@ -21,6 +21,10 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 - [ ] Pick films in each group (Negative, Slide, Cinema, Black and white). The paper follows the film's target print. Slides hide the paper.
 - [ ] Stocks not from upstream show a small "Negs" or "Fotufilm" label. A B&W film offers only B&W papers, and a colour film only colour papers. Kodak Double-X prints on Kodak 2302.
 - [ ] Apply a B&W look (HP5+). The result is neutral grey and lands next to the original like a colour result.
+- [ ] Pick HP5+: **Development** lists Stock default, 6.5, 9.5 and 14 min. 14 min looks harder than 6.5. Only HP5+'s thumbnail redraws.
+- [ ] Pin HP5+ at 6.5 and at 14 min and compare them in the grid. Apply at 14 min, reopen the result: 14 min is restored.
+- [ ] Switch to FP4+: the time goes back to Stock default. Double-X shows Development and, on Kodak 2302, Print development.
+- [ ] A colour film or a slide shows no Development control.
 - [ ] Change format, metering, exposure and grain. The lock line under Metering shows the measured EV, and it changes with metering only.
 - [ ] Drag exposure. The preview follows quickly and sharpens when you let go.
 - [ ] Quit and relaunch. The film, paper, format, metering and grain come back. Exposure is back at 0.
@@ -37,7 +41,7 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 ## Apply
 
 - [ ] Apply in the session. The result appears in Capture One next to the source, named `<raw>_sf_<film>.tif`. The original variant is unchanged.
-- [ ] Apply in the catalog. Same, after Capture One's import.
+- [ ] Apply in the catalog. Same, after Capture One's import. The result is also in the **Grain Bridge** album, made the first time.
 - [ ] Apply the same look twice. The second result gets `_2` and nothing is overwritten.
 
 ## Presets, quick apply, batch
@@ -50,6 +54,8 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 
 ## Help and About
 
-- [ ] **Help > Copy diagnostics**, then paste. It lists versions and timings, with no file names or paths.
+- [ ] **Help > Copy diagnostics**, then paste. It lists versions, Mac model, session or catalog, how the image was opened, the camera and timings, with no file names or paths (also not in the last error).
+- [ ] **Help > Check for updates…** says the version is the latest, or shows the banner with Download, Release notes and Skip this version. Offline, it says GitHub couldn't be reached.
+- [ ] Second launch of a fresh install: one question about checking for updates. Either answer is kept; Settings shows it, and it isn't asked again.
 
 - [ ] **Grain Bridge > About Grain Bridge** credits spektrafilm, Negs, spektrafilm-rs, rawler and LibRaw. **Show licences** opens the licence texts.

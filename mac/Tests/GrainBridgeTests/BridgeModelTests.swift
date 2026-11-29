@@ -283,6 +283,44 @@ final class BridgeModelTests: XCTestCase {
     }
 
     /// The engine dying between renders shows an error at most once, then the next change renders again.
+    /// B&W development against the real helper: a chosen time changes the render, the default equals HP5's own
+    /// 6.5 min, only the selected film's thumbnail is redrawn, and a render record keeps the times.
+    func testDevelopmentTimeRendersAndRedrawsOneThumbnail() async throws {
+        let model = BridgeModel(defaults: defaults, records: RenderRecords(file: directory.appendingPathComponent("records.json")),
+                                presets: PresetStore(folder: directory.appendingPathComponent("presets")))
+        await model.start()
+        defer { model.stop() }
+        let export = directory.appendingPathComponent("photo.tif")
+        try writeGradientTIFF(to: export, width: 1200, height: 800)
+        model.look = try Look(film: "ilford_hp5_plus").validated(in: XCTUnwrap(model.catalog))
+        try await model.open(input: export, source: .captureOneEdit, workFolder: workFolder(), selection: Selection(documentName: "test", isSession: true, capturesFolder: nil,
+                                                                  imagePath: export, variantName: "photo", cropFraction: 1))
+        let atDefault = try pixels(XCTUnwrap(model.preview))
+        let thumbnails = model.thumbnails
+        XCTAssertEqual(thumbnails.count, try XCTUnwrap(model.catalog).films.count)
+
+        model.look.filmDevelopmentMinutes = 14
+        await model.lookChanged()
+        XCTAssertNil(model.errorMessage)
+        XCTAssertNotEqual(try pixels(XCTUnwrap(model.preview)), atDefault, "14 min renders differently")
+        let redrawn = thumbnails.keys.filter { model.thumbnails[$0] !== thumbnails[$0] }
+        XCTAssertEqual(redrawn, ["ilford_hp5_plus"], "only the selected film's thumbnail is redrawn")
+
+        model.look.filmDevelopmentMinutes = 6.5
+        await model.lookChanged()
+        XCTAssertEqual(try pixels(XCTUnwrap(model.preview)), atDefault, "HP5's default is 6.5 min")
+
+        model.look.filmDevelopmentMinutes = 9.5
+        let record = RenderRecord(output: directory.appendingPathComponent("photo_sf.tif").path, source: export.path, sourceVariant: "photo",
+                                  look: model.look, lockedEV: 0, cropFraction: 1, engine: "negs 0000000", created: Date())
+        try model.records.add(record)
+        XCTAssertEqual(model.records.record(forOutput: URL(fileURLWithPath: record.output))?.look.filmDevelopmentMinutes, 9.5)
+    }
+
+    private func pixels(_ image: CGImage) throws -> Data {
+        try XCTUnwrap(image.dataProvider?.data as Data?)
+    }
+
     func testRecoversWhenTheEngineDies() async throws {
         // A private copy of the helper, so killing it never touches a running Grain Bridge.
         let helper = directory.appendingPathComponent("spektrafilm-native")

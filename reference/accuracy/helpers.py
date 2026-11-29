@@ -81,14 +81,23 @@ def start_helper(scratch, helper=None, data=None):
 
 
 def set_path(target, path, value):
-    """Sets a dotted path in a params dict or in upstream's params object (tuples stay tuples)."""
-    *parents, leaf = path.split(".")
-    for key in parents:
-        target = target[key] if isinstance(target, dict) else getattr(target, key)
+    """Sets a dotted path in a params dict or in upstream's params object (tuples stay tuples). Upstream's frozen
+    dataclasses (for example `film_render.chemistry`) are replaced with an updated copy."""
+    _set(target, path.split("."), value)
+
+
+def _set(target, keys, value):
+    key, rest = keys[0], keys[1:]
     if isinstance(target, dict):
-        target[leaf] = value
-    else:
-        setattr(target, leaf, tuple(value) if isinstance(getattr(target, leaf), tuple) else value)
+        target[key] = _set(target[key], rest, value) if rest else value
+        return target
+    current = getattr(target, key)
+    new = _set(current, rest, value) if rest else (tuple(value) if isinstance(current, tuple) else value)
+    try:
+        setattr(target, key, new)
+        return target
+    except dataclasses.FrozenInstanceError:
+        return dataclasses.replace(target, **{key: new})
 
 
 def fixture_params(helper, name):
@@ -206,8 +215,10 @@ def fixture_for(stock):
 
 
 def render_both(helper, image, film, paper, fixture, space, grain, refresh=False, ev_offset=0.0, film_format_mm=None,
-                overrides=None, helper_only=None):
-    """(upstream, helper) renders. `overrides` (dotted path: value) go to both engines, `helper_only` to the helper."""
+                overrides=None, helper_only=None, python_only=None):
+    """(upstream, helper) renders. `overrides` (dotted path: value) go to both engines, `helper_only` to the helper,
+    `python_only` to upstream (where a field's path differs, e.g. upstream's `film_render.chemistry.development_time`
+    against the helper's `film_render.development_time`)."""
     path, pixels, locked_ev = image
     app = fixture_params(helper, fixture)
     app["camera"]["exposure_compensation_ev"] = locked_ev + ev_offset
@@ -235,6 +246,8 @@ def render_both(helper, image, film, paper, fixture, space, grain, refresh=False
         set_path(app, field, value)
     for field, value in (helper_only or {}).items():
         set_path(app, field, value)
+    for field, value in (python_only or {}).items():
+        set_path(py, field, value)
     python_rgb = python_render(path, pixels, py, refresh)
 
     render_id, _ = helper({"command": "render", "input": str(path), "film": film,
@@ -246,10 +259,13 @@ def render_both(helper, image, film, paper, fixture, space, grain, refresh=False
     return python_rgb, tifffile.imread(saved).astype(np.float64)[..., :3] / 65535
 
 
-def helper_render(helper, image, film, paper, fixture, space="sRGB"):
-    """The helper alone, with the app's params at the image's locked EV, no grain, saved as 16-bit like Apply."""
+def helper_render(helper, image, film, paper, fixture, space="sRGB", overrides=None):
+    """The helper alone, with the app's params at the image's locked EV, no grain, saved as 16-bit like Apply.
+    `overrides` (dotted path: value) go on top, as Look.overrides does."""
     path, _, locked_ev = image
     params = fixture_params(helper, fixture)
+    for field, value in (overrides or {}).items():
+        set_path(params, field, value)
     params["camera"]["exposure_compensation_ev"] = locked_ev
     params["io"]["output_color_space"] = space
     params["film_render"]["grain"]["active"] = False

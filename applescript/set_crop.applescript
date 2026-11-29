@@ -13,7 +13,7 @@ on run argv
 	try
 		tell application "Capture One"
 			tell current document
-				set img to first image whose path is targetPath
+				set img to my imageAt(it, targetPath)
 				set v to first variant of img
 				-- The uncropped variant's crop is the full frame (dimensions can be one pixel short).
 				set frameWidth to crop width of v
@@ -26,3 +26,18 @@ on run argv
 		return "ERROR: " & message
 	end try
 end run
+
+-- The image at a path: in the current collection, else in a catalog's All Images. A document's own `images`
+-- are only the current collection's (checked 2026-11-29).
+on imageAt(doc, targetPath)
+	tell application "Capture One"
+		set found to (images of doc whose path is targetPath)
+		if (count of found) is 0 then
+			try
+				set found to (images of collection "All Images" of doc whose path is targetPath)
+			end try
+		end if
+		if (count of found) is 0 then error "Capture One has no image at " & targetPath
+		return item 1 of found
+	end tell
+end imageAt

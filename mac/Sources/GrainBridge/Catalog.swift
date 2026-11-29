@@ -17,6 +17,11 @@ struct Stock: Equatable, Identifiable {
     let isBW: Bool
     let source: StockSource
     let targetPrint: String?
+    /// Minutes the stock was measured at developing (B&W only; empty for colour).
+    var developmentTimes: [Double] = []
+
+    /// Whether the user can choose how long it develops.
+    var hasDevelopmentChoice: Bool { developmentTimes.count > 1 }
 }
 
 /// What the helper offers: its complete default params and every stock it ships
@@ -32,7 +37,8 @@ struct Catalog {
             return Stock(id: profile["id"].string, name: profile["name"].string,
                          isPaper: profile["paper"].bool, isSlide: profile["positive"].bool,
                          isCinePrint: profile["cine_print"].bool, isBW: profile["bw"].bool, source: source,
-                         targetPrint: profile["target_print"] == .null ? nil : profile["target_print"].string)
+                         targetPrint: profile["target_print"] == .null ? nil : profile["target_print"].string,
+                         developmentTimes: profile["development_times"].array.map(\.double))
         }
     }
 
