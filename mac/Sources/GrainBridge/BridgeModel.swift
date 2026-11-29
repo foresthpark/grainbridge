@@ -30,6 +30,8 @@ final class BridgeModel {
         /// The raw's white balance matched to Capture One's, as helper params (raw only; nil means as shot).
         var whiteBalance: WhiteBalance?
         var whiteBalanceNote: String?
+        /// Capture One's Edit With TIFF for this image: Apply writes the result into it (EditWith.swift).
+        var editWithFile: URL?
 
         /// Grain and halation scale by the developed frame's share of the full frame. A raw develops whole.
         var cropFraction: Double { source == .raw ? 1 : selection.cropFraction }
@@ -134,7 +136,7 @@ final class BridgeModel {
     }
 
     /// Opens the image selected in Capture One from `source` (the Settings default when nil) and shows it.
-    func openSelected(source requested: ImageSource? = nil) async {
+    func openSelected(source requested: ImageSource? = nil, editWith editWithFile: URL? = nil) async {
         guard !isOpening, !isApplying, !isPlacing else { return }
         isOpening = true
         errorMessage = nil
@@ -142,8 +144,9 @@ final class BridgeModel {
         let openStarted = ContinuousClock.now
         do {
             status = "Reading the selection in Capture One"
-            let selection = try await CaptureOne.selection()
-            if let record = records.record(forOutput: selection.imagePath) {
+            var selection = try await CaptureOne.selection()
+            if let editWithFile { selection = try await editWithSource(selection, file: editWithFile) }
+            else if let record = records.record(forOutput: selection.imagePath) {
                 restore(record)
                 return
             }
@@ -177,6 +180,7 @@ final class BridgeModel {
                 try await open(input: try await CaptureOne.exportFull(to: editFolder), source: source,
                                workFolder: editFolder, selection: selection)
             }
+            image?.editWithFile = editWithFile
             timings["Open (\(source.label.lowercased()), measure, first preview)"] = ContinuousClock.now - openStarted
             status = note ?? (source == .raw ? image?.whiteBalanceNote : "Edits made in Capture One after opening need Open again")
         } catch {

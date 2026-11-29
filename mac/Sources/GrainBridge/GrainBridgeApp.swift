@@ -11,10 +11,19 @@ struct GrainBridgeApp: App {
             ContentView(model: model)
                 .frame(minWidth: 1000, minHeight: 640)
                 .task { await model.start() }
-                // Capture One's Scripts menu sends grainbridge://open-selected?source=raw or ?source=edit
-                // (just install-c1-script). Its right-click Open With hands over the original file instead: that
-                // image is the selection, so it opens with the default source from Settings.
+                // Capture One's Scripts menu sends grainbridge://open-selected?source=raw or ?source=edit.
+                // Its right-click Open With hands over the original file: that image is the selection, so it opens
+                // with the default source from Settings. Edit With hands over a TIFF it just made, which Apply
+                // then writes into (EditWith.swift).
                 .onOpenURL { url in
+                    if url.isFileURL, model.isEditWithHandover(url) {
+                        NSApp.activate()
+                        Task {
+                            await model.start()
+                            await model.openSelected(editWith: url)
+                        }
+                        return
+                    }
                     switch url.isFileURL ? "open-selected" : url.host {
                     case "open-selected":
                         NSApp.activate()

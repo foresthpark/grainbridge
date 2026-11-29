@@ -41,6 +41,11 @@ enum CaptureOne {
         try parseSelection(try await runScript("get_context"))
     }
 
+    /// The image at `path` (its first variant) described as if it were the selection; the selection is not changed.
+    static func selection(ofImageAt path: URL) async throws -> Selection {
+        try parseSelection(try await runScript("get_context", [path.path]))
+    }
+
     static func parseSelection(_ report: String) throws -> Selection {
         func field(_ key: String) -> String? {
             report.split(separator: "\n").lazy

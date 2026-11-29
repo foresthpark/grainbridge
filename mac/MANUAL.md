@@ -6,6 +6,8 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 
 - [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open raw in Grain Bridge** and **Scripts > Open Capture One edit in Grain Bridge**. The name and size show in the toolbar.
 - [x] Right-click the selected raw in Capture One, then **Open With > Grain Bridge** (allow Grain Bridge once in Capture One > Settings > Plugins > Open With Menu; checked 2026-11-28). It opens the same way as the Scripts menu. Grain Bridge does not become the default app for raws or TIFFs in Finder.
+- [x] Edit With (checked 2026-11-28 in `c1-spike-catalog`): right-click a raw, **Edit With > Grain Bridge**, Apply. Capture One's TIFF shows the film, no new Recent Imports entry, no `_sf_` file.
+- [ ] Edit With, Apply a second look: the same TIFF changes again. On a cropped raw, the crop is on the result.
 - [ ] Open a raw with the default (raw). The panel shows "Develop from: Raw file" and a line "White balance matched to Capture One: … (fit good …)". Change the white balance in Capture One, open again: the match follows it. Switch Develop from to Capture One edit: the image reopens from the export.
 - [ ] Apply from the raw route. The raw file is unchanged (same size and date), the result appears next to it.
 - [ ] Select nothing, then Open. The banner says to select one image.

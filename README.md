@@ -100,10 +100,11 @@ just install-c1-script
 ## Set up Capture One
 
 1. **Scripts menu.** Grain Bridge adds two entries to Capture One's Scripts menu when it is installed and on every launch (`just install-c1-script` does it for a dev build without launching): **Open raw in Grain Bridge** and **Open Capture One edit in Grain Bridge**. Capture One may need a restart to list them. With presets saved, a **Grain Bridge presets** submenu appears there too.
-2. **Right-click Open With.** Grain Bridge appears under **Open With** once you allow it in **Capture One > Settings > Plugins > Open With Menu**. It opens the image the same way as the Scripts menu, using your default source.
-3. **Automation permission.** The first time, macOS asks whether Grain Bridge may control Capture One. Allow it. You can change this later in System Settings > Privacy & Security > Automation.
-4. **Recipes.** Grain Bridge creates and checks its own export recipes ("spektrafilm full" and "spektrafilm proxy") in each document. You don't need to set them up.
-5. **Catalogs.** A catalog needs an output location set in Capture One's Process tab before Grain Bridge can export from it.
+2. **Right-click Edit With (recommended).** Choose **Edit With > Grain Bridge** (the first time, pick Grain Bridge in Applications with **Other…**). Capture One makes a TIFF of the variant next to the original, in the same collection, and Apply writes the film into that TIFF. No import, so no extra Recent Imports entry. The film still develops from your default source: from the raw unless you change it.
+3. **Right-click Open With.** Grain Bridge appears under **Open With** once you allow it in **Capture One > Settings > Plugins > Open With Menu**. It opens the image the same way as the Scripts menu, using your default source.
+4. **Automation permission.** The first time, macOS asks whether Grain Bridge may control Capture One. Allow it. You can change this later in System Settings > Privacy & Security > Automation.
+5. **Recipes.** Grain Bridge creates and checks its own export recipes ("spektrafilm full" and "spektrafilm proxy") in each document. You don't need to set them up.
+6. **Catalogs.** A catalog needs an output location set in Capture One's Process tab before Grain Bridge can export from it.
 
 Tip: give the Scripts menu entries keyboard shortcuts in System Settings > Keyboard > Keyboard Shortcuts > App Shortcuts, with Capture One as the application and the entry's exact name as the menu title.
 
@@ -111,7 +112,7 @@ Tip: give the Scripts menu entries keyboard shortcuts in System Settings > Keybo
 
 ### Open an image
 
-Select one image in Capture One, then open it with the Scripts menu, Open With, or `⌘O` in Grain Bridge. The toolbar shows its name and size. Opening locks the exposure for the image and renders the first preview and every thumbnail.
+Select one image in Capture One, then open it with Edit With, the Scripts menu, Open With, or `⌘O` in Grain Bridge. The toolbar shows its name and size. Opening locks the exposure for the image and renders the first preview and every thumbnail.
 
 ### Choose a look
 
@@ -134,10 +135,11 @@ Select one image in Capture One, then open it with the Scripts menu, Open With, 
 
 **Apply** (or Return) renders the full-resolution image with the same locked exposure as the preview and places it in Capture One:
 
+- **Opened with Edit With:** written into the TIFF Capture One made for it, which is already next to the original and in its collection. Apply again to replace it with another look.
 - **Session:** saved in the session's Capture folder, then listed.
-- **Catalog:** imported; Capture One copies it into the library by its import settings.
+- **Catalog:** imported; Capture One copies it into the library by its import settings. Every import adds an entry to Capture One's Recent Imports, and scripts cannot avoid that; Edit With does not import.
 
-The result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` and so on when that name exists. Your original variant is not changed. Open the result again later and its look is restored for re-editing.
+Outside Edit With, the result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` and so on when that name exists. Your original variant is not changed. Open the result again later and its look is restored for re-editing.
 
 ### Presets, quick apply and batch
 
@@ -288,7 +290,7 @@ The accuracy suite and some app tests need test raws in `test_raws/` (not in the
 
 ## Known limitations
 
-- macOS on Apple Silicon only. Windows, Lightroom and a standalone mode are out of scope for now.
+- macOS on Apple Silicon only. Windows and Lightroom are out of scope for now. There is no standalone mode: to use spektrafilm without Capture One, use [Negs](https://github.com/noahhaasis/negs).
 - Capture One Pro is needed for AppleScript.
 - The raw route works only for cameras the helper's raw decoders know. Other raws open from their Capture One edit, without the raw's extra highlight range.
 - Highlights above white are clipped on the Capture One edit route. Use the raw route to keep them.

@@ -1,0 +1,2497 @@
+{
+ "backends": [
+  "wgpu (GPU)"
+ ],
+ "cases": {
+  "accuracy/test_app_paths.py::test_frame_sizes": {},
+  "accuracy/test_app_paths.py::test_loupe_grain_matches_full_frame[36.0]": {
+   "rms_ratio": [
+    0.982533,
+    0.994315,
+    0.996048
+   ]
+  },
+  "accuracy/test_app_paths.py::test_loupe_grain_matches_full_frame[70.0]": {
+   "rms_ratio": [
+    0.989546,
+    0.994032,
+    0.998462
+   ]
+  },
+  "accuracy/test_app_paths.py::test_loupe_matches_full_frame[bright_edge-960-1240-36.0]": {
+   "border_de": 0.000677,
+   "interior_de": 1.5e-05
+  },
+  "accuracy/test_app_paths.py::test_loupe_matches_full_frame[bright_edge-960-1240-70.0]": {
+   "border_de": 9e-05,
+   "interior_de": 0.0
+  },
+  "accuracy/test_app_paths.py::test_loupe_matches_full_frame[flat_grey-960-0-36.0]": {
+   "border_de": 0.003736,
+   "interior_de": 0.000184
+  },
+  "accuracy/test_app_paths.py::test_loupe_matches_full_frame[flat_grey-960-0-70.0]": {
+   "border_de": 0.000461,
+   "interior_de": 0.0
+  },
+  "accuracy/test_app_paths.py::test_loupe_matches_full_frame[photo-1200-1800-36.0]": {
+   "border_de": 0.123215,
+   "interior_de": 0.009263
+  },
+  "accuracy/test_app_paths.py::test_loupe_matches_full_frame[photo-1200-1800-70.0]": {
+   "border_de": 0.065007,
+   "interior_de": 0.001387
+  },
+  "accuracy/test_app_paths.py::test_preview_matches_full_render[1000]": {
+   "mean_shift255": [
+    -0.683789,
+    -0.521894,
+    -0.433903
+   ],
+   "pixel_de": 1.038931,
+   "structure_de": 0.246439
+  },
+  "accuracy/test_app_paths.py::test_preview_matches_full_render[2400]": {
+   "mean_shift255": [
+    -0.144207,
+    -0.122159,
+    -0.096248
+   ],
+   "pixel_de": 0.474863,
+   "structure_de": 0.106811
+  },
+  "accuracy/test_app_paths.py::test_saved_tiff_is_tagged_prophoto_16_bit": {},
+  "accuracy/test_app_paths.py::test_thumbnail_matches_full_render": {
+   "mean_shift255": [
+    -1.046667,
+    -0.623437,
+    -0.423333
+   ],
+   "pixel_de": 1.492256,
+   "structure_de": 0.398173
+  },
+  "accuracy/test_engine.py::test_grain_matches[Canon-eos-r-raw-00004-kodak_ektar_100-kodak_portra_endura-negative]": {
+   "blurred_de": 0.066974,
+   "mean_shift255": [
+    -0.001666,
+    0.000989,
+    0.001515
+   ],
+   "rms_ratio": [
+    0.999995,
+    1.000101,
+    1.000064
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[Canon-eos-r-raw-00004-kodak_kodachrome_64-None-slide]": {
+   "blurred_de": 0.065674,
+   "mean_shift255": [
+    -0.000355,
+    0.000166,
+    -3.7e-05
+   ],
+   "rms_ratio": [
+    0.999896,
+    0.999919,
+    0.999933
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[Canon-eos-r-raw-00004-kodak_portra_400-kodak_portra_endura-negative]": {
+   "blurred_de": 0.079144,
+   "mean_shift255": [
+    -0.002303,
+    0.001634,
+    0.002805
+   ],
+   "rms_ratio": [
+    0.999686,
+    0.999994,
+    1.000098
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[Canon-eos-r-raw-00004-kodak_vision3_500t-kodak_2383-cine]": {
+   "blurred_de": 0.327723,
+   "mean_shift255": [
+    -0.002031,
+    0.001073,
+    -0.004135
+   ],
+   "rms_ratio": [
+    0.999719,
+    1.000285,
+    1.001414
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[DSCF8527-kodak_ektar_100-kodak_portra_endura-negative]": {
+   "blurred_de": 0.046265,
+   "mean_shift255": [
+    -0.001613,
+    0.001401,
+    0.000289
+   ],
+   "rms_ratio": [
+    0.999953,
+    0.999996,
+    0.99985
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[DSCF8527-kodak_kodachrome_64-None-slide]": {
+   "blurred_de": 0.049634,
+   "mean_shift255": [
+    0.000787,
+    -0.000199,
+    0.00029
+   ],
+   "rms_ratio": [
+    1.00013,
+    1.00002,
+    0.999947
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[DSCF8527-kodak_portra_400-kodak_portra_endura-negative]": {
+   "blurred_de": 0.057003,
+   "mean_shift255": [
+    -0.002848,
+    0.000772,
+    -0.000264
+   ],
+   "rms_ratio": [
+    0.999994,
+    1.00003,
+    0.999965
+   ]
+  },
+  "accuracy/test_engine.py::test_grain_matches[DSCF8527-kodak_vision3_500t-kodak_2383-cine]": {
+   "blurred_de": 0.234685,
+   "mean_shift255": [
+    -0.002576,
+    0.000313,
+    -0.003392
+   ],
+   "rms_ratio": [
+    1.000274,
+    0.999975,
+    0.999749
+   ]
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_ektar_100-kodak_portra_endura-negative-ProPhoto RGB]": {
+   "max_de": 0.013909,
+   "mean_de": 0.000118
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_ektar_100-kodak_portra_endura-negative-sRGB]": {
+   "max_de": 0.006461,
+   "mean_de": 0.000103
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_kodachrome_64-None-slide-ProPhoto RGB]": {
+   "max_de": 0.014853,
+   "mean_de": 0.00011
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_kodachrome_64-None-slide-sRGB]": {
+   "max_de": 0.006688,
+   "mean_de": 9.8e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_portra_400-kodak_portra_endura-negative-ProPhoto RGB]": {
+   "max_de": 0.013529,
+   "mean_de": 0.000116
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_portra_400-kodak_portra_endura-negative-sRGB]": {
+   "max_de": 0.006294,
+   "mean_de": 0.000103
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_vision3_500t-kodak_2383-cine-ProPhoto RGB]": {
+   "max_de": 0.014677,
+   "mean_de": 0.000119
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[Canon-eos-r-raw-00004-kodak_vision3_500t-kodak_2383-cine-sRGB]": {
+   "max_de": 0.006758,
+   "mean_de": 0.000107
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_ektar_100-kodak_portra_endura-negative-ProPhoto RGB]": {
+   "max_de": 0.01983,
+   "mean_de": 8.8e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_ektar_100-kodak_portra_endura-negative-sRGB]": {
+   "max_de": 0.007051,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_kodachrome_64-None-slide-ProPhoto RGB]": {
+   "max_de": 0.018039,
+   "mean_de": 8.8e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_kodachrome_64-None-slide-sRGB]": {
+   "max_de": 0.00685,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_portra_400-kodak_portra_endura-negative-ProPhoto RGB]": {
+   "max_de": 0.01795,
+   "mean_de": 8.9e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_portra_400-kodak_portra_endura-negative-sRGB]": {
+   "max_de": 0.007159,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_vision3_500t-kodak_2383-cine-ProPhoto RGB]": {
+   "max_de": 0.014923,
+   "mean_de": 9.1e-05
+  },
+  "accuracy/test_engine.py::test_pixels_match_without_grain[DSCF8527-kodak_vision3_500t-kodak_2383-cine-sRGB]": {
+   "max_de": 0.00726,
+   "mean_de": 8.2e-05
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-agfa_agfachrome_100]": {
+   "mean_level255": [
+    108.856008,
+    107.586322,
+    106.075001
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-agfa_agfachrome_200]": {
+   "mean_level255": [
+    111.812491,
+    110.588626,
+    108.623161
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-agfa_agfachrome_50]": {
+   "mean_level255": [
+    108.686816,
+    107.551899,
+    106.114033
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-agfa_portrait_xps_160]": {
+   "mean_level255": [
+    113.595701,
+    108.369406,
+    105.074208
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-cinestill_400d]": {
+   "mean_level255": [
+    114.086468,
+    110.903471,
+    108.743403
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-cinestill_800t]": {
+   "mean_level255": [
+    113.748348,
+    110.482294,
+    108.815987
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fotufilm_infrared_color]": {
+   "mean_level255": [
+    107.709577,
+    104.419263,
+    103.147234
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_64t_type_ii]": {
+   "mean_level255": [
+    113.458311,
+    111.975678,
+    110.060189
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_acros_100_ii]": {
+   "mean_level255": [
+    115.700052,
+    115.718119,
+    115.712641
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_astia_100f]": {
+   "mean_level255": [
+    111.24833,
+    110.713848,
+    109.382755
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_250]": {
+   "mean_level255": [
+    110.45476,
+    108.996072,
+    105.296544
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_250d]": {
+   "mean_level255": [
+    109.419464,
+    109.154198,
+    104.916528
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_400]": {
+   "mean_level255": [
+    111.374345,
+    110.617293,
+    107.656899
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_500]": {
+   "mean_level255": [
+    108.107197,
+    106.135233,
+    101.834988
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_vivid_160]": {
+   "mean_level255": [
+    109.921501,
+    108.934808,
+    104.969747
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_vivid_250d]": {
+   "mean_level255": [
+    106.403112,
+    106.839005,
+    103.331331
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_eterna_vivid_500]": {
+   "mean_level255": [
+    109.893767,
+    105.275449,
+    98.949055
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_f64d]": {
+   "mean_level255": [
+    108.911185,
+    107.713886,
+    101.410834
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_pro_160c]": {
+   "mean_level255": [
+    109.543037,
+    108.267856,
+    102.901554
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_pro_160ns]": {
+   "mean_level255": [
+    108.100872,
+    108.231793,
+    106.184378
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_pro_160s]": {
+   "mean_level255": [
+    110.304722,
+    109.243264,
+    105.384674
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_pro_800z]": {
+   "mean_level255": [
+    107.722034,
+    105.742941,
+    101.583391
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_provia_400f]": {
+   "mean_level255": [
+    113.664892,
+    112.258146,
+    110.836813
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_provia_400x]": {
+   "mean_level255": [
+    113.216996,
+    112.088075,
+    110.555072
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_reala_100]": {
+   "mean_level255": [
+    108.344998,
+    104.333807,
+    101.133573
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_reala_500d]": {
+   "mean_level255": [
+    107.16554,
+    105.251594,
+    99.804238
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_reala_ace]": {
+   "mean_level255": [
+    110.289658,
+    106.236638,
+    100.123859
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_sensia_100]": {
+   "mean_level255": [
+    111.896603,
+    110.935455,
+    109.268342
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_sensia_200]": {
+   "mean_level255": [
+    112.707714,
+    111.358497,
+    109.915684
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_sensia_400]": {
+   "mean_level255": [
+    112.685309,
+    110.918208,
+    108.746096
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_superia_1600]": {
+   "mean_level255": [
+    110.70848,
+    103.705785,
+    95.161062
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_superia_200]": {
+   "mean_level255": [
+    104.543698,
+    100.643732,
+    96.104443
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_true_definition_400]": {
+   "mean_level255": [
+    114.304079,
+    109.179479,
+    105.969005
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_velvia_100f]": {
+   "mean_level255": [
+    113.46601,
+    111.999696,
+    110.32789
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-fujifilm_velvia_50]": {
+   "mean_level255": [
+    113.267777,
+    109.056596,
+    108.157863
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-harman_phoenix_200]": {
+   "mean_level255": [
+    106.988203,
+    98.377659,
+    89.409105
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-ilford_delta_3200]": {
+   "mean_level255": [
+    111.551646,
+    111.569135,
+    111.563832
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-ilford_fp4_plus]": {
+   "mean_level255": [
+    111.503724,
+    111.521202,
+    111.515901
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-ilford_hp5_plus]": {
+   "mean_level255": [
+    111.864018,
+    111.881549,
+    111.876236
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_aerochrome_1443]": {
+   "mean_level255": [
+    103.151587,
+    106.773899,
+    93.090047
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_aerocolor_2460]": {
+   "mean_level255": [
+    115.267089,
+    112.188481,
+    109.624038
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_exr_100t]": {
+   "mean_level255": [
+    110.141208,
+    107.937523,
+    104.086342
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_kodachrome_200]": {
+   "mean_level255": [
+    112.001869,
+    110.278023,
+    108.845234
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_kodachrome_25]": {
+   "mean_level255": [
+    112.431254,
+    109.937486,
+    109.174537
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_kodacolor_100]": {
+   "mean_level255": [
+    113.065579,
+    110.119032,
+    107.287706
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_portra_400nc]": {
+   "mean_level255": [
+    111.421476,
+    109.933544,
+    107.665822
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_portra_400vc]": {
+   "mean_level255": [
+    110.446612,
+    108.496776,
+    105.88518
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_tmax_100]": {
+   "mean_level255": [
+    113.674496,
+    113.692277,
+    113.686885
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-kodak_trix400_d76_8min]": {
+   "mean_level255": [
+    114.122473,
+    114.140318,
+    114.134907
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-konica_professional_160]": {
+   "mean_level255": [
+    113.034071,
+    109.618533,
+    107.559708
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-lomography_color_100]": {
+   "mean_level255": [
+    112.199987,
+    109.662097,
+    106.846238
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-lomography_lomochrome_metropolis]": {
+   "mean_level255": [
+    101.199005,
+    100.621342,
+    99.818996
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[Canon-eos-r-raw-00004-lomography_lomochrome_turquoise]": {
+   "mean_level255": [
+    100.001682,
+    101.446614,
+    101.872958
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-agfa_agfachrome_100]": {
+   "mean_level255": [
+    74.687084,
+    81.383107,
+    92.331106
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-agfa_agfachrome_200]": {
+   "mean_level255": [
+    79.590311,
+    84.4644,
+    90.995344
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-agfa_agfachrome_50]": {
+   "mean_level255": [
+    74.843394,
+    81.413964,
+    91.803067
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-agfa_portrait_xps_160]": {
+   "mean_level255": [
+    74.634183,
+    88.346933,
+    100.78118
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-cinestill_400d]": {
+   "mean_level255": [
+    80.242091,
+    89.528621,
+    97.741729
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-cinestill_800t]": {
+   "mean_level255": [
+    81.649267,
+    90.087866,
+    98.179124
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fotufilm_infrared_color]": {
+   "mean_level255": [
+    85.764681,
+    95.80425,
+    97.520724
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_64t_type_ii]": {
+   "mean_level255": [
+    79.731005,
+    84.216803,
+    91.881799
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_acros_100_ii]": {
+   "mean_level255": [
+    92.081882,
+    92.096657,
+    92.092177
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_astia_100f]": {
+   "mean_level255": [
+    77.329469,
+    83.072536,
+    90.79121
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_250]": {
+   "mean_level255": [
+    74.027437,
+    82.4186,
+    89.691224
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_250d]": {
+   "mean_level255": [
+    71.033109,
+    82.393807,
+    88.07732
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_400]": {
+   "mean_level255": [
+    77.489908,
+    85.124301,
+    92.141575
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_500]": {
+   "mean_level255": [
+    69.708872,
+    81.040202,
+    90.439096
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_vivid_160]": {
+   "mean_level255": [
+    72.983441,
+    81.706907,
+    90.725866
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_vivid_250d]": {
+   "mean_level255": [
+    68.257915,
+    79.02214,
+    85.538758
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_eterna_vivid_500]": {
+   "mean_level255": [
+    69.24185,
+    80.779955,
+    90.937291
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_f64d]": {
+   "mean_level255": [
+    64.791778,
+    81.294841,
+    89.986879
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_pro_160c]": {
+   "mean_level255": [
+    69.809448,
+    86.833936,
+    96.164673
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_pro_160ns]": {
+   "mean_level255": [
+    69.052426,
+    87.862511,
+    96.065936
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_pro_160s]": {
+   "mean_level255": [
+    72.986386,
+    86.459496,
+    93.654832
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_pro_800z]": {
+   "mean_level255": [
+    66.157015,
+    86.749177,
+    95.007772
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_provia_400f]": {
+   "mean_level255": [
+    79.251697,
+    83.776536,
+    90.416178
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_provia_400x]": {
+   "mean_level255": [
+    77.160338,
+    83.789243,
+    93.319511
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_reala_100]": {
+   "mean_level255": [
+    61.782711,
+    90.582856,
+    99.563046
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_reala_500d]": {
+   "mean_level255": [
+    69.029619,
+    80.061655,
+    85.793792
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_reala_ace]": {
+   "mean_level255": [
+    64.38905,
+    89.126476,
+    99.337605
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_sensia_100]": {
+   "mean_level255": [
+    75.95938,
+    82.924358,
+    91.435741
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_sensia_200]": {
+   "mean_level255": [
+    78.094077,
+    82.250565,
+    89.140978
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_sensia_400]": {
+   "mean_level255": [
+    78.370846,
+    83.374619,
+    91.246615
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_superia_1600]": {
+   "mean_level255": [
+    57.912119,
+    87.880724,
+    100.777138
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_superia_200]": {
+   "mean_level255": [
+    57.080515,
+    88.956124,
+    100.587325
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_true_definition_400]": {
+   "mean_level255": [
+    77.937435,
+    87.262224,
+    95.734249
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_velvia_100f]": {
+   "mean_level255": [
+    76.29753,
+    82.981091,
+    93.555115
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-fujifilm_velvia_50]": {
+   "mean_level255": [
+    78.58754,
+    81.786544,
+    90.097905
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-harman_phoenix_200]": {
+   "mean_level255": [
+    66.391003,
+    91.226906,
+    104.194883
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-ilford_delta_3200]": {
+   "mean_level255": [
+    99.866879,
+    99.882735,
+    99.877927
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-ilford_fp4_plus]": {
+   "mean_level255": [
+    100.185927,
+    100.201828,
+    100.197006
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-ilford_hp5_plus]": {
+   "mean_level255": [
+    97.5954,
+    97.61094,
+    97.606229
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_aerochrome_1443]": {
+   "mean_level255": [
+    72.986316,
+    75.267613,
+    87.236588
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_aerocolor_2460]": {
+   "mean_level255": [
+    78.768416,
+    91.192724,
+    97.670469
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_exr_100t]": {
+   "mean_level255": [
+    74.279313,
+    81.749163,
+    87.39346
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_kodachrome_200]": {
+   "mean_level255": [
+    78.555712,
+    83.216226,
+    89.467381
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_kodachrome_25]": {
+   "mean_level255": [
+    77.420694,
+    81.005793,
+    88.478836
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_kodacolor_100]": {
+   "mean_level255": [
+    77.085293,
+    90.222207,
+    99.647241
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_portra_400nc]": {
+   "mean_level255": [
+    74.36118,
+    89.359778,
+    99.725592
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_portra_400vc]": {
+   "mean_level255": [
+    71.251621,
+    89.602216,
+    101.159525
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_tmax_100]": {
+   "mean_level255": [
+    93.33809,
+    93.353038,
+    93.348504
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-kodak_trix400_d76_8min]": {
+   "mean_level255": [
+    96.350603,
+    96.365973,
+    96.361312
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-konica_professional_160]": {
+   "mean_level255": [
+    75.915532,
+    89.495784,
+    99.315813
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-lomography_color_100]": {
+   "mean_level255": [
+    80.809158,
+    89.427241,
+    97.324572
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-lomography_lomochrome_metropolis]": {
+   "mean_level255": [
+    81.084162,
+    82.382106,
+    84.4353
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[DSCF8527-lomography_lomochrome_turquoise]": {
+   "mean_level255": [
+    86.607697,
+    82.40803,
+    80.272196
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-agfa_agfachrome_100]": {
+   "mean_level255": [
+    70.261406,
+    71.05152,
+    70.96561
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-agfa_agfachrome_200]": {
+   "mean_level255": [
+    75.754902,
+    76.03309,
+    73.069227
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-agfa_agfachrome_50]": {
+   "mean_level255": [
+    70.208413,
+    71.123406,
+    70.937739
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-agfa_portrait_xps_160]": {
+   "mean_level255": [
+    80.645347,
+    75.687485,
+    83.80561
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-cinestill_400d]": {
+   "mean_level255": [
+    78.906728,
+    80.989048,
+    83.810993
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-cinestill_800t]": {
+   "mean_level255": [
+    80.567068,
+    80.77005,
+    87.753471
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fotufilm_infrared_color]": {
+   "mean_level255": [
+    86.728564,
+    99.854287,
+    98.959531
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_64t_type_ii]": {
+   "mean_level255": [
+    74.408912,
+    72.07739,
+    71.764725
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_acros_100_ii]": {
+   "mean_level255": [
+    101.944402,
+    101.961029,
+    101.955666
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_astia_100f]": {
+   "mean_level255": [
+    75.981099,
+    75.166323,
+    78.541004
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_250]": {
+   "mean_level255": [
+    74.663311,
+    71.85449,
+    77.021349
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_250d]": {
+   "mean_level255": [
+    75.652866,
+    72.019592,
+    72.603576
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_400]": {
+   "mean_level255": [
+    76.568528,
+    74.572142,
+    82.603188
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_500]": {
+   "mean_level255": [
+    73.955132,
+    70.623772,
+    76.750082
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_vivid_160]": {
+   "mean_level255": [
+    73.798452,
+    71.073406,
+    77.310925
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_vivid_250d]": {
+   "mean_level255": [
+    71.407597,
+    68.927633,
+    69.863795
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_eterna_vivid_500]": {
+   "mean_level255": [
+    74.802745,
+    70.522901,
+    76.092576
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_f64d]": {
+   "mean_level255": [
+    74.392021,
+    71.002174,
+    73.80267
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_pro_160c]": {
+   "mean_level255": [
+    79.469313,
+    78.613247,
+    83.403799
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_pro_160ns]": {
+   "mean_level255": [
+    80.49993,
+    80.650973,
+    84.205729
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_pro_160s]": {
+   "mean_level255": [
+    77.59436,
+    78.714203,
+    82.305264
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_pro_800z]": {
+   "mean_level255": [
+    80.330813,
+    79.879683,
+    81.616539
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_provia_400f]": {
+   "mean_level255": [
+    72.15063,
+    72.461703,
+    71.746259
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_provia_400x]": {
+   "mean_level255": [
+    76.053113,
+    75.889844,
+    76.07801
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_reala_100]": {
+   "mean_level255": [
+    81.260374,
+    82.550378,
+    85.784603
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_reala_500d]": {
+   "mean_level255": [
+    71.721848,
+    69.756026,
+    70.441148
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_reala_ace]": {
+   "mean_level255": [
+    82.143509,
+    80.304706,
+    86.112987
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_sensia_100]": {
+   "mean_level255": [
+    73.649272,
+    74.386855,
+    76.609493
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_sensia_200]": {
+   "mean_level255": [
+    72.28471,
+    71.989906,
+    70.392729
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_sensia_400]": {
+   "mean_level255": [
+    73.657803,
+    70.88164,
+    70.361711
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_superia_1600]": {
+   "mean_level255": [
+    84.263542,
+    81.293611,
+    84.161232
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_superia_200]": {
+   "mean_level255": [
+    80.144017,
+    82.255967,
+    84.931186
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_true_definition_400]": {
+   "mean_level255": [
+    78.82933,
+    79.576332,
+    83.859646
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_velvia_100f]": {
+   "mean_level255": [
+    75.288086,
+    73.914273,
+    77.037014
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-fujifilm_velvia_50]": {
+   "mean_level255": [
+    77.523921,
+    71.51462,
+    71.974285
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-harman_phoenix_200]": {
+   "mean_level255": [
+    78.116475,
+    65.712957,
+    75.295135
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-ilford_delta_3200]": {
+   "mean_level255": [
+    102.729434,
+    102.746008,
+    102.740613
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-ilford_fp4_plus]": {
+   "mean_level255": [
+    103.054474,
+    103.071167,
+    103.06576
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-ilford_hp5_plus]": {
+   "mean_level255": [
+    101.377286,
+    101.393155,
+    101.388559
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_aerochrome_1443]": {
+   "mean_level255": [
+    65.798009,
+    70.99281,
+    60.755268
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_aerocolor_2460]": {
+   "mean_level255": [
+    81.501574,
+    86.030922,
+    86.460768
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_exr_100t]": {
+   "mean_level255": [
+    73.636439,
+    71.277963,
+    73.978708
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_kodachrome_200]": {
+   "mean_level255": [
+    73.608004,
+    79.387144,
+    70.614894
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_kodachrome_25]": {
+   "mean_level255": [
+    74.004875,
+    75.367675,
+    67.522447
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_kodacolor_100]": {
+   "mean_level255": [
+    82.201813,
+    80.516884,
+    83.085213
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_portra_400nc]": {
+   "mean_level255": [
+    79.748399,
+    79.97899,
+    84.202825
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_portra_400vc]": {
+   "mean_level255": [
+    80.276112,
+    79.204176,
+    84.21164
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_tmax_100]": {
+   "mean_level255": [
+    100.939115,
+    100.955498,
+    100.950359
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-kodak_trix400_d76_8min]": {
+   "mean_level255": [
+    102.244276,
+    102.260887,
+    102.255515
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-konica_professional_160]": {
+   "mean_level255": [
+    79.376328,
+    78.087285,
+    81.307922
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-lomography_color_100]": {
+   "mean_level255": [
+    77.603846,
+    82.931749,
+    84.453642
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-lomography_lomochrome_metropolis]": {
+   "mean_level255": [
+    87.851842,
+    81.488922,
+    82.510218
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_film_renders[chart-lomography_lomochrome_turquoise]": {
+   "mean_level255": [
+    75.582743,
+    77.825763,
+    83.715377
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[Canon-eos-r-raw-00004-fujifilm_eterna_cp_3513di]": {
+   "mean_level255": [
+    105.90085,
+    111.619244,
+    109.975545
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[Canon-eos-r-raw-00004-fujifilm_eterna_cp_3514di]": {
+   "mean_level255": [
+    111.161388,
+    109.700077,
+    101.443445
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[Canon-eos-r-raw-00004-fujifilm_eterna_cp_3521xd]": {
+   "mean_level255": [
+    110.102798,
+    111.754436,
+    110.614978
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[Canon-eos-r-raw-00004-fujifilm_eterna_cp_3523xd]": {
+   "mean_level255": [
+    110.403669,
+    108.930111,
+    100.803774
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[Canon-eos-r-raw-00004-ilford_mgrc_deluxe_grade2]": {
+   "mean_level255": [
+    111.864018,
+    111.881549,
+    111.876236
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[DSCF8527-fujifilm_eterna_cp_3513di]": {
+   "mean_level255": [
+    70.220844,
+    85.284468,
+    87.849928
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[DSCF8527-fujifilm_eterna_cp_3514di]": {
+   "mean_level255": [
+    74.085348,
+    85.506843,
+    83.117452
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[DSCF8527-fujifilm_eterna_cp_3521xd]": {
+   "mean_level255": [
+    72.302264,
+    83.135007,
+    87.263803
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[DSCF8527-fujifilm_eterna_cp_3523xd]": {
+   "mean_level255": [
+    72.270005,
+    83.511551,
+    81.871571
+   ]
+  },
+  "accuracy/test_extra_stocks.py::test_extra_paper_renders[DSCF8527-ilford_mgrc_deluxe_grade2]": {
+   "mean_level255": [
+    97.5954,
+    97.61094,
+    97.606229
+   ]
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_ektar_100-kodak_portra_endura-negative-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 0.857616,
+   "max_de": 0.02214,
+   "mean_de": 0.004557
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_ektar_100-kodak_portra_endura-negative-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 1.328329,
+   "max_de": 0.023245,
+   "mean_de": 0.004863
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_ektar_100-kodak_portra_endura-negative-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": -1.487998,
+   "max_de": 0.014894,
+   "mean_de": 0.002847
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_kodachrome_64-None-slide-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 0.85748,
+   "max_de": 0.006793,
+   "mean_de": 9e-05
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_kodachrome_64-None-slide-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 1.328261,
+   "max_de": 0.0069,
+   "mean_de": 9.8e-05
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_kodachrome_64-None-slide-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": -1.490036,
+   "max_de": 0.006775,
+   "mean_de": 4.1e-05
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_portra_400-kodak_portra_endura-negative-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 0.857793,
+   "max_de": 0.012711,
+   "mean_de": 0.004348
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_portra_400-kodak_portra_endura-negative-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 1.328491,
+   "max_de": 0.010797,
+   "mean_de": 0.004568
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_portra_400-kodak_portra_endura-negative-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": -1.486584,
+   "max_de": 0.011626,
+   "mean_de": 0.002648
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_vision3_500t-kodak_2383-cine-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 0.859238,
+   "max_de": 0.009577,
+   "mean_de": 0.003681
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_vision3_500t-kodak_2383-cine-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 1.330215,
+   "max_de": 0.0096,
+   "mean_de": 0.003842
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[Canon-eos-r-raw-00004-kodak_vision3_500t-kodak_2383-cine-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": -1.484535,
+   "max_de": 0.011278,
+   "mean_de": 0.001956
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_ektar_100-kodak_portra_endura-negative-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.553495,
+   "max_de": 0.025849,
+   "mean_de": 0.003886
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_ektar_100-kodak_portra_endura-negative-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.34478,
+   "max_de": 0.022656,
+   "mean_de": 0.003953
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_ektar_100-kodak_portra_endura-negative-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 3.495802,
+   "max_de": 0.012447,
+   "mean_de": 0.003941
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_kodachrome_64-None-slide-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.56456,
+   "max_de": 0.00724,
+   "mean_de": 8.6e-05
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_kodachrome_64-None-slide-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.352399,
+   "max_de": 0.007035,
+   "mean_de": 7.5e-05
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_kodachrome_64-None-slide-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 3.505476,
+   "max_de": 0.007614,
+   "mean_de": 5.7e-05
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_portra_400-kodak_portra_endura-negative-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.546669,
+   "max_de": 0.019151,
+   "mean_de": 0.003617
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_portra_400-kodak_portra_endura-negative-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.340288,
+   "max_de": 0.020334,
+   "mean_de": 0.003676
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_portra_400-kodak_portra_endura-negative-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 3.489683,
+   "max_de": 0.01011,
+   "mean_de": 0.003624
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_vision3_500t-kodak_2383-cine-average]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.540988,
+   "max_de": 0.015584,
+   "mean_de": 0.003028
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_vision3_500t-kodak_2383-cine-center_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 4.337704,
+   "max_de": 0.014598,
+   "mean_de": 0.002997
+  },
+  "accuracy/test_metering.py::test_locked_ev_reproduces_upstream_auto_exposure[DSCF8527-kodak_vision3_500t-kodak_2383-cine-highlight_weighted]": {
+   "draft_minus_full_ev": 0.0,
+   "locked_ev": 3.483969,
+   "max_de": 0.009532,
+   "mean_de": 0.002719
+  },
+  "accuracy/test_stocks.py::test_chart[fujifilm_c200]": {
+   "max_de": 0.006262,
+   "mean_de": 5.3e-05
+  },
+  "accuracy/test_stocks.py::test_chart[fujifilm_pro_400h]": {
+   "max_de": 0.007565,
+   "mean_de": 5e-05
+  },
+  "accuracy/test_stocks.py::test_chart[fujifilm_provia_100f]": {
+   "max_de": 0.006761,
+   "mean_de": 5.8e-05
+  },
+  "accuracy/test_stocks.py::test_chart[fujifilm_velvia_100]": {
+   "max_de": 0.00742,
+   "mean_de": 4.6e-05
+  },
+  "accuracy/test_stocks.py::test_chart[fujifilm_xtra_400]": {
+   "max_de": 0.006871,
+   "mean_de": 5.9e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_doublex]": {
+   "max_de": 0.006427,
+   "mean_de": 0.000115
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_ektachrome_100]": {
+   "max_de": 0.007096,
+   "mean_de": 5.6e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_ektar_100]": {
+   "max_de": 0.007482,
+   "mean_de": 5.8e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_gold_200]": {
+   "max_de": 0.006628,
+   "mean_de": 4.8e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_kodachrome_64]": {
+   "max_de": 0.007635,
+   "mean_de": 5.1e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_portra_160]": {
+   "max_de": 0.007377,
+   "mean_de": 5.4e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_portra_400]": {
+   "max_de": 0.006828,
+   "mean_de": 5.4e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_portra_800]": {
+   "max_de": 0.006753,
+   "mean_de": 5.8e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_portra_800_push1]": {
+   "max_de": 0.006846,
+   "mean_de": 5.5e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_portra_800_push2]": {
+   "max_de": 0.00691,
+   "mean_de": 6.2e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_trix]": {
+   "max_de": 0.006435,
+   "mean_de": 8.1e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_ultramax_400]": {
+   "max_de": 0.006655,
+   "mean_de": 5e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_verita_200d]": {
+   "max_de": 0.006229,
+   "mean_de": 5.1e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_vision3_200t]": {
+   "max_de": 0.00615,
+   "mean_de": 4.2e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_vision3_250d]": {
+   "max_de": 0.006431,
+   "mean_de": 4.7e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_vision3_500t]": {
+   "max_de": 0.007472,
+   "mean_de": 4.5e-05
+  },
+  "accuracy/test_stocks.py::test_chart[kodak_vision3_50d]": {
+   "max_de": 0.006627,
+   "mean_de": 5.6e-05
+  },
+  "accuracy/test_stocks.py::test_exposure_offset[Canon-eos-r-raw-00004--2.0]": {
+   "max_de": 0.007419,
+   "mean_de": 6e-05
+  },
+  "accuracy/test_stocks.py::test_exposure_offset[Canon-eos-r-raw-00004-2.0]": {
+   "max_de": 0.006812,
+   "mean_de": 0.000153
+  },
+  "accuracy/test_stocks.py::test_exposure_offset[DSCF8527--2.0]": {
+   "max_de": 0.006979,
+   "mean_de": 4.3e-05
+  },
+  "accuracy/test_stocks.py::test_exposure_offset[DSCF8527-2.0]": {
+   "max_de": 0.006962,
+   "mean_de": 0.000115
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_c200-ProPhoto RGB]": {
+   "max_de": 0.016027,
+   "mean_de": 0.000136
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_c200-sRGB]": {
+   "max_de": 0.006451,
+   "mean_de": 0.000114
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_pro_400h-ProPhoto RGB]": {
+   "max_de": 0.013847,
+   "mean_de": 0.000125
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_pro_400h-sRGB]": {
+   "max_de": 0.006757,
+   "mean_de": 0.000109
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_provia_100f-ProPhoto RGB]": {
+   "max_de": 0.016486,
+   "mean_de": 0.00013
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_provia_100f-sRGB]": {
+   "max_de": 0.007704,
+   "mean_de": 0.00011
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_velvia_100-ProPhoto RGB]": {
+   "max_de": 0.014363,
+   "mean_de": 0.000109
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_velvia_100-sRGB]": {
+   "max_de": 0.00644,
+   "mean_de": 9.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_xtra_400-ProPhoto RGB]": {
+   "max_de": 0.014108,
+   "mean_de": 0.000143
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-fujifilm_xtra_400-sRGB]": {
+   "max_de": 0.006864,
+   "mean_de": 0.000117
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_doublex-ProPhoto RGB]": {
+   "max_de": 0.015668,
+   "mean_de": 0.000143
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_doublex-sRGB]": {
+   "max_de": 0.006816,
+   "mean_de": 0.000118
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_ektachrome_100-ProPhoto RGB]": {
+   "max_de": 0.015577,
+   "mean_de": 0.000113
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_ektachrome_100-sRGB]": {
+   "max_de": 0.006936,
+   "mean_de": 0.0001
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_ektar_100-ProPhoto RGB]": {
+   "max_de": 0.013909,
+   "mean_de": 0.000118
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_ektar_100-sRGB]": {
+   "max_de": 0.006461,
+   "mean_de": 0.000103
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_gold_200-ProPhoto RGB]": {
+   "max_de": 0.014728,
+   "mean_de": 0.000112
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_gold_200-sRGB]": {
+   "max_de": 0.006433,
+   "mean_de": 9.9e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_kodachrome_64-ProPhoto RGB]": {
+   "max_de": 0.014853,
+   "mean_de": 0.00011
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_kodachrome_64-sRGB]": {
+   "max_de": 0.006688,
+   "mean_de": 9.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_160-ProPhoto RGB]": {
+   "max_de": 0.014104,
+   "mean_de": 0.000117
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_160-sRGB]": {
+   "max_de": 0.00646,
+   "mean_de": 0.000102
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_400-ProPhoto RGB]": {
+   "max_de": 0.013529,
+   "mean_de": 0.000116
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_400-sRGB]": {
+   "max_de": 0.006294,
+   "mean_de": 0.000103
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_800-ProPhoto RGB]": {
+   "max_de": 0.013733,
+   "mean_de": 0.00012
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_800-sRGB]": {
+   "max_de": 0.007566,
+   "mean_de": 0.000105
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_800_push1-ProPhoto RGB]": {
+   "max_de": 0.011879,
+   "mean_de": 0.000127
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_800_push1-sRGB]": {
+   "max_de": 0.006624,
+   "mean_de": 0.000108
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_800_push2-ProPhoto RGB]": {
+   "max_de": 0.015446,
+   "mean_de": 0.000147
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_portra_800_push2-sRGB]": {
+   "max_de": 0.006636,
+   "mean_de": 0.000117
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_trix-ProPhoto RGB]": {
+   "max_de": 0.015668,
+   "mean_de": 0.00013
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_trix-sRGB]": {
+   "max_de": 0.00683,
+   "mean_de": 0.000111
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_ultramax_400-ProPhoto RGB]": {
+   "max_de": 0.012984,
+   "mean_de": 0.000112
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_ultramax_400-sRGB]": {
+   "max_de": 0.007486,
+   "mean_de": 9.9e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_verita_200d-ProPhoto RGB]": {
+   "max_de": 0.014557,
+   "mean_de": 0.000117
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_verita_200d-sRGB]": {
+   "max_de": 0.006818,
+   "mean_de": 0.000107
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_200t-ProPhoto RGB]": {
+   "max_de": 0.014626,
+   "mean_de": 0.000122
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_200t-sRGB]": {
+   "max_de": 0.007639,
+   "mean_de": 0.000109
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_250d-ProPhoto RGB]": {
+   "max_de": 0.016396,
+   "mean_de": 0.000117
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_250d-sRGB]": {
+   "max_de": 0.007072,
+   "mean_de": 0.000103
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_500t-ProPhoto RGB]": {
+   "max_de": 0.014677,
+   "mean_de": 0.000119
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_500t-sRGB]": {
+   "max_de": 0.006758,
+   "mean_de": 0.000107
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_50d-ProPhoto RGB]": {
+   "max_de": 0.013735,
+   "mean_de": 0.000119
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[Canon-eos-r-raw-00004-kodak_vision3_50d-sRGB]": {
+   "max_de": 0.006653,
+   "mean_de": 0.000107
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_c200-ProPhoto RGB]": {
+   "max_de": 0.011819,
+   "mean_de": 9.5e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_c200-sRGB]": {
+   "max_de": 0.006877,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_pro_400h-ProPhoto RGB]": {
+   "max_de": 0.017508,
+   "mean_de": 8.9e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_pro_400h-sRGB]": {
+   "max_de": 0.006669,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_provia_100f-ProPhoto RGB]": {
+   "max_de": 0.014402,
+   "mean_de": 0.000101
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_provia_100f-sRGB]": {
+   "max_de": 0.007107,
+   "mean_de": 8.5e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_velvia_100-ProPhoto RGB]": {
+   "max_de": 0.016874,
+   "mean_de": 7.7e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_velvia_100-sRGB]": {
+   "max_de": 0.007276,
+   "mean_de": 6.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_xtra_400-ProPhoto RGB]": {
+   "max_de": 0.014315,
+   "mean_de": 9.7e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-fujifilm_xtra_400-sRGB]": {
+   "max_de": 0.007278,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_doublex-ProPhoto RGB]": {
+   "max_de": 0.020666,
+   "mean_de": 0.000127
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_doublex-sRGB]": {
+   "max_de": 0.006834,
+   "mean_de": 0.000104
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_ektachrome_100-ProPhoto RGB]": {
+   "max_de": 0.016151,
+   "mean_de": 8.7e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_ektachrome_100-sRGB]": {
+   "max_de": 0.007246,
+   "mean_de": 7.7e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_ektar_100-ProPhoto RGB]": {
+   "max_de": 0.01983,
+   "mean_de": 8.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_ektar_100-sRGB]": {
+   "max_de": 0.007051,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_gold_200-ProPhoto RGB]": {
+   "max_de": 0.020071,
+   "mean_de": 8.5e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_gold_200-sRGB]": {
+   "max_de": 0.007191,
+   "mean_de": 7.6e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_kodachrome_64-ProPhoto RGB]": {
+   "max_de": 0.018039,
+   "mean_de": 8.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_kodachrome_64-sRGB]": {
+   "max_de": 0.00685,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_160-ProPhoto RGB]": {
+   "max_de": 0.017378,
+   "mean_de": 8.9e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_160-sRGB]": {
+   "max_de": 0.007327,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_400-ProPhoto RGB]": {
+   "max_de": 0.01795,
+   "mean_de": 8.9e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_400-sRGB]": {
+   "max_de": 0.007159,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_800-ProPhoto RGB]": {
+   "max_de": 0.01949,
+   "mean_de": 9.2e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_800-sRGB]": {
+   "max_de": 0.007258,
+   "mean_de": 8.1e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_800_push1-ProPhoto RGB]": {
+   "max_de": 0.013981,
+   "mean_de": 9.1e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_800_push1-sRGB]": {
+   "max_de": 0.007124,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_800_push2-ProPhoto RGB]": {
+   "max_de": 0.018242,
+   "mean_de": 9.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_portra_800_push2-sRGB]": {
+   "max_de": 0.006985,
+   "mean_de": 8.2e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_trix-ProPhoto RGB]": {
+   "max_de": 0.020649,
+   "mean_de": 0.000106
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_trix-sRGB]": {
+   "max_de": 0.006837,
+   "mean_de": 9.2e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_ultramax_400-ProPhoto RGB]": {
+   "max_de": 0.020023,
+   "mean_de": 8.4e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_ultramax_400-sRGB]": {
+   "max_de": 0.007198,
+   "mean_de": 7.6e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_verita_200d-ProPhoto RGB]": {
+   "max_de": 0.02049,
+   "mean_de": 8.8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_verita_200d-sRGB]": {
+   "max_de": 0.006899,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_200t-ProPhoto RGB]": {
+   "max_de": 0.017715,
+   "mean_de": 9.2e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_200t-sRGB]": {
+   "max_de": 0.007302,
+   "mean_de": 8.3e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_250d-ProPhoto RGB]": {
+   "max_de": 0.018239,
+   "mean_de": 8.4e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_250d-sRGB]": {
+   "max_de": 0.006983,
+   "mean_de": 7.6e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_500t-ProPhoto RGB]": {
+   "max_de": 0.014923,
+   "mean_de": 9.1e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_500t-sRGB]": {
+   "max_de": 0.00726,
+   "mean_de": 8.2e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_50d-ProPhoto RGB]": {
+   "max_de": 0.013291,
+   "mean_de": 9e-05
+  },
+  "accuracy/test_stocks.py::test_film_with_target_print[DSCF8527-kodak_vision3_50d-sRGB]": {
+   "max_de": 0.007212,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_ektar_100-36.0]": {
+   "grey_18_mean_shift255": [
+    0.003223,
+    -0.003314,
+    0.012059
+   ],
+   "grey_18_rms_ratio": [
+    1.017789,
+    0.998634,
+    1.014688
+   ],
+   "skin_mean_shift255": [
+    0.003962,
+    -0.001035,
+    0.001132
+   ],
+   "skin_rms_ratio": [
+    1.002499,
+    0.986453,
+    0.982853
+   ],
+   "sky_mean_shift255": [
+    0.000387,
+    -0.004542,
+    0.005249
+   ],
+   "sky_rms_ratio": [
+    1.017008,
+    0.998202,
+    1.008799
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_ektar_100-56.0]": {
+   "grey_18_mean_shift255": [
+    0.001446,
+    -0.009035,
+    -0.001699
+   ],
+   "grey_18_rms_ratio": [
+    1.003523,
+    1.004017,
+    0.993877
+   ],
+   "skin_mean_shift255": [
+    0.003579,
+    0.00153,
+    0.010244
+   ],
+   "skin_rms_ratio": [
+    0.99864,
+    0.997911,
+    0.994125
+   ],
+   "sky_mean_shift255": [
+    0.000251,
+    -0.004065,
+    0.001378
+   ],
+   "sky_rms_ratio": [
+    1.007062,
+    0.99974,
+    1.008697
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_ektar_100-70.0]": {
+   "grey_18_mean_shift255": [
+    0.006733,
+    -0.00289,
+    0.000497
+   ],
+   "grey_18_rms_ratio": [
+    1.003987,
+    1.005387,
+    0.994867
+   ],
+   "skin_mean_shift255": [
+    0.004772,
+    -0.00747,
+    0.008288
+   ],
+   "skin_rms_ratio": [
+    0.998775,
+    1.005816,
+    0.99025
+   ],
+   "sky_mean_shift255": [
+    -5.5e-05,
+    -0.00789,
+    -0.004729
+   ],
+   "sky_rms_ratio": [
+    1.002809,
+    0.998271,
+    1.004227
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_kodachrome_64-36.0]": {
+   "grey_18_mean_shift255": [
+    -0.000311,
+    0.01879,
+    -0.001668
+   ],
+   "grey_18_rms_ratio": [
+    1.006721,
+    1.0058,
+    0.996916
+   ],
+   "skin_mean_shift255": [
+    -0.004411,
+    0.001886,
+    -0.025299
+   ],
+   "skin_rms_ratio": [
+    0.992841,
+    0.986432,
+    0.997401
+   ],
+   "sky_mean_shift255": [
+    0.011253,
+    -0.000647,
+    -0.001788
+   ],
+   "sky_rms_ratio": [
+    1.009963,
+    1.001937,
+    1.01018
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_kodachrome_64-56.0]": {
+   "grey_18_mean_shift255": [
+    -0.003645,
+    -0.007109,
+    0.004016
+   ],
+   "grey_18_rms_ratio": [
+    0.989493,
+    1.000225,
+    0.998013
+   ],
+   "skin_mean_shift255": [
+    0.000912,
+    0.00655,
+    0.00346
+   ],
+   "skin_rms_ratio": [
+    0.99967,
+    0.998807,
+    1.005804
+   ],
+   "sky_mean_shift255": [
+    0.006433,
+    0.007224,
+    0.007042
+   ],
+   "sky_rms_ratio": [
+    1.00318,
+    1.002358,
+    1.007566
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_kodachrome_64-70.0]": {
+   "grey_18_mean_shift255": [
+    -0.005865,
+    0.008824,
+    0.008034
+   ],
+   "grey_18_rms_ratio": [
+    0.999655,
+    0.995492,
+    0.995994
+   ],
+   "skin_mean_shift255": [
+    0.003286,
+    0.006889,
+    -0.00501
+   ],
+   "skin_rms_ratio": [
+    0.997507,
+    1.005069,
+    1.008015
+   ],
+   "sky_mean_shift255": [
+    -0.001191,
+    0.000754,
+    0.002726
+   ],
+   "sky_rms_ratio": [
+    1.017521,
+    1.000535,
+    1.002448
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_portra_400-36.0]": {
+   "grey_18_mean_shift255": [
+    -0.005214,
+    -0.008642,
+    0.001748
+   ],
+   "grey_18_rms_ratio": [
+    1.016478,
+    1.007738,
+    1.004756
+   ],
+   "skin_mean_shift255": [
+    -0.003954,
+    -0.014351,
+    0.009719
+   ],
+   "skin_rms_ratio": [
+    1.010066,
+    1.004636,
+    0.991345
+   ],
+   "sky_mean_shift255": [
+    -0.001833,
+    -0.017111,
+    -0.013504
+   ],
+   "sky_rms_ratio": [
+    1.002004,
+    1.00583,
+    1.013681
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_portra_400-56.0]": {
+   "grey_18_mean_shift255": [
+    0.008265,
+    -0.006281,
+    0.00573
+   ],
+   "grey_18_rms_ratio": [
+    1.001398,
+    1.000626,
+    0.998123
+   ],
+   "skin_mean_shift255": [
+    -0.001176,
+    0.007903,
+    -0.000145
+   ],
+   "skin_rms_ratio": [
+    0.993736,
+    0.996952,
+    0.993319
+   ],
+   "sky_mean_shift255": [
+    0.002121,
+    -0.014366,
+    0.004108
+   ],
+   "sky_rms_ratio": [
+    1.013785,
+    1.006569,
+    1.023663
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_portra_400-70.0]": {
+   "grey_18_mean_shift255": [
+    0.023439,
+    -6e-05,
+    0.000727
+   ],
+   "grey_18_rms_ratio": [
+    0.991688,
+    1.003563,
+    1.004276
+   ],
+   "skin_mean_shift255": [
+    0.000863,
+    -0.000438,
+    0.003883
+   ],
+   "skin_rms_ratio": [
+    1.012502,
+    0.997047,
+    0.990561
+   ],
+   "sky_mean_shift255": [
+    0.001782,
+    -0.006638,
+    0.001946
+   ],
+   "sky_rms_ratio": [
+    1.015955,
+    1.014263,
+    1.011692
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_vision3_500t-36.0]": {
+   "grey_18_mean_shift255": [
+    0.008575,
+    -0.004251,
+    -0.053229
+   ],
+   "grey_18_rms_ratio": [
+    0.993359,
+    1.003894,
+    0.999342
+   ],
+   "skin_mean_shift255": [
+    -0.013173,
+    -0.093188,
+    -0.033791
+   ],
+   "skin_rms_ratio": [
+    1.004525,
+    1.002906,
+    1.004736
+   ],
+   "sky_mean_shift255": [
+    0.114733,
+    0.046682,
+    -0.019343
+   ],
+   "sky_rms_ratio": [
+    1.004181,
+    0.997747,
+    1.016548
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_vision3_500t-56.0]": {
+   "grey_18_mean_shift255": [
+    9e-05,
+    -0.008673,
+    -0.07022
+   ],
+   "grey_18_rms_ratio": [
+    1.000897,
+    1.0015,
+    1.00071
+   ],
+   "skin_mean_shift255": [
+    0.023396,
+    0.014692,
+    -0.032169
+   ],
+   "skin_rms_ratio": [
+    1.002592,
+    0.995665,
+    0.991663
+   ],
+   "sky_mean_shift255": [
+    0.046796,
+    -0.01398,
+    -0.034062
+   ],
+   "sky_rms_ratio": [
+    1.003932,
+    0.999116,
+    1.00931
+   ]
+  },
+  "accuracy/test_stocks.py::test_flat_patch_grain[kodak_vision3_500t-70.0]": {
+   "grey_18_mean_shift255": [
+    0.033927,
+    -0.030127,
+    -0.068774
+   ],
+   "grey_18_rms_ratio": [
+    0.994908,
+    0.994123,
+    0.993149
+   ],
+   "skin_mean_shift255": [
+    0.004882,
+    -0.002351,
+    -0.030648
+   ],
+   "skin_rms_ratio": [
+    0.999394,
+    1.002479,
+    0.992631
+   ],
+   "sky_mean_shift255": [
+    -0.02998,
+    0.020725,
+    0.024613
+   ],
+   "sky_rms_ratio": [
+    1.006084,
+    0.994477,
+    1.010174
+   ]
+  },
+  "accuracy/test_stocks.py::test_noise_floor[Canon-eos-r-raw-00004]": {
+   "helper_repeat_de": 0.0,
+   "upstream_repeat_de": 0.0
+  },
+  "accuracy/test_stocks.py::test_noise_floor[DSCF8527]": {
+   "helper_repeat_de": 0.0,
+   "upstream_repeat_de": 0.0
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-fujifilm_crystal_archive_typeii]": {
+   "max_de": 0.006691,
+   "mean_de": 0.000112
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_2302]": {
+   "max_de": 0.006816,
+   "mean_de": 0.000118
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_2383]": {
+   "max_de": 0.007609,
+   "mean_de": 0.000107
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_2393]": {
+   "max_de": 0.006682,
+   "mean_de": 0.000109
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_ektacolor_edge]": {
+   "max_de": 0.006226,
+   "mean_de": 0.000105
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_endura_premier]": {
+   "max_de": 0.007492,
+   "mean_de": 0.000104
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_portra_endura]": {
+   "max_de": 0.006294,
+   "mean_de": 0.000103
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_supra_endura]": {
+   "max_de": 0.006498,
+   "mean_de": 0.000104
+  },
+  "accuracy/test_stocks.py::test_paper[Canon-eos-r-raw-00004-kodak_ultra_endura]": {
+   "max_de": 0.006616,
+   "mean_de": 9.9e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-fujifilm_crystal_archive_typeii]": {
+   "max_de": 0.008774,
+   "mean_de": 8.3e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_2302]": {
+   "max_de": 0.006834,
+   "mean_de": 0.000104
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_2383]": {
+   "max_de": 0.006641,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_2393]": {
+   "max_de": 0.006705,
+   "mean_de": 7.7e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_ektacolor_edge]": {
+   "max_de": 0.006985,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_endura_premier]": {
+   "max_de": 0.006588,
+   "mean_de": 7.3e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_portra_endura]": {
+   "max_de": 0.007159,
+   "mean_de": 8e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_supra_endura]": {
+   "max_de": 0.007372,
+   "mean_de": 7.8e-05
+  },
+  "accuracy/test_stocks.py::test_paper[DSCF8527-kodak_ultra_endura]": {
+   "max_de": 0.006975,
+   "mean_de": 7e-05
+  }
+ },
+ "data": "/Users/forestpark/coding/capture_one/spektrafilm-c1-plugin/vendor/negs/data",
+ "date": "2026-11-28",
+ "failed": 0,
+ "helper": "/Users/forestpark/coding/capture_one/spektrafilm-c1-plugin/vendor/negs/target/release/spektrafilm-native",
+ "helper_build": "5213b0df7488",
+ "helper_commit": "8cff4c21",
+ "passed": 376,
+ "upstream": "28bf883"
+}

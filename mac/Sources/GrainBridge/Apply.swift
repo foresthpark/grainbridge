@@ -11,7 +11,8 @@ extension BridgeModel {
         defer { isApplying = false }
         do {
             // Placing uses whatever is selected in Capture One now, so make sure it is still the same image.
-            let current = try await CaptureOne.selection()
+            // An Edit With result goes into Capture One's own file instead, whatever is selected.
+            let current = image.editWithFile == nil ? try await CaptureOne.selection() : image.selection
             guard current.imagePath == image.selection.imagePath else {
                 throw EngineError(message: "The selection in Capture One changed. Select \(image.selection.imagePath.lastPathComponent) again.")
             }
@@ -35,7 +36,11 @@ extension BridgeModel {
             }
             // A raw renders the whole frame: the source's Capture One crop goes onto the result, still adjustable.
             let crop = image.source == .raw ? current.cropRect.flatMap { $0.isFullFrame ? nil : $0 } : nil
-            placing = Task { await place(rendered, for: current, film: look.film, crop: crop, record: record) }
+            if let target = image.editWithFile {
+                placing = Task { await writeBack(rendered, into: target, crop: crop, record: record) }
+            } else {
+                placing = Task { await place(rendered, for: current, film: look.film, crop: crop, record: record) }
+            }
         } catch {
             status = nil
             errorMessage = error.localizedDescription
