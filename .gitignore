@@ -66,3 +66,5 @@ reference/.venv/
 mac/.build/
 mac/build/
 vendor
+# Datasheet PDFs for the extractor (manufacturers own them; never committed)
+reference/datasheets/.pdf-cache/
