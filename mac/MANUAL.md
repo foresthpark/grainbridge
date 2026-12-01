@@ -7,7 +7,13 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 - [ ] Select one raw. Open it with ⌘O, then again from Capture One's **Scripts > Open raw in Grain Bridge** and **Scripts > Open Capture One edit in Grain Bridge**. The name and size show in the toolbar.
 - [x] Right-click the selected raw in Capture One, then **Open With > Grain Bridge** (allow Grain Bridge once in Capture One > Settings > Plugins > Open With Menu; checked 2026-11-28). It opens the same way as the Scripts menu. Grain Bridge does not become the default app for raws or TIFFs in Finder.
 - [x] Edit With (checked 2026-11-28 in `c1-spike-catalog`): right-click a raw, **Edit With > Grain Bridge**, Apply. Capture One's TIFF shows the film, no new Recent Imports entry, no `_sf_` file.
-- [ ] Edit With, Apply a second look: the same TIFF changes again. On a cropped raw, the crop is on the result.
+- [x] Edit With from TIFF pixels (checked 2026-11-30): **Edit With > Grain Bridge** with TIFF 16 bit ProPhoto. The Before view matches Capture One's view, adjustments and crop included. Apply: Capture One's TIFF shows the film.
+- [x] Lightroom Classic (checked 2026-11-30): **Edit In > Grain Bridge > Edit a Copy with Lightroom Adjustments**, Apply: the copy shows the film in Lightroom without an import.
+- [ ] Edit With and Edit In, Apply a second look: the same TIFF changes to the second look alone, not both stacked.
+- [ ] After Apply, the TIFF keeps the host's keywords, rating, copyright and resolution (check with Metadata in the host or `exiftool`).
+- [ ] Change the TIFF's metadata in the host after opening, then Apply: Grain Bridge refuses and says to send it again; the file is unchanged.
+- [ ] Open With on an existing TIFF older than two minutes while Capture One is not running: it opens with Apply refused, and the TIFF is unchanged.
+- [ ] Fresh install with Lightroom Classic run once: **Edit In** lists Grain Bridge without any setup, and the copy is 16-bit ProPhoto.
 - [ ] Open a raw with the default (raw). The panel shows "Develop from: Raw file" and a line "White balance matched to Capture One: … (fit good …)". Change the white balance in Capture One, open again: the match follows it. Switch Develop from to Capture One edit: the image reopens from the export.
 - [ ] Apply from the raw route. The raw file is unchanged (same size and date), the result appears next to it.
 - [ ] Select nothing, then Open. The banner says to select one image.

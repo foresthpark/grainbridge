@@ -31,6 +31,10 @@ enum ImageSource: String, CaseIterable, Codable, Identifiable {
     static func isRaw(_ url: URL) -> Bool {
         UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) ?? false
     }
+
+    static func isTIFF(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .tiff) ?? false
+    }
 }
 
 /// An image file's size as the helper develops it: the header's pixels, turned by its orientation tag.

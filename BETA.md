@@ -6,13 +6,14 @@ outside one photographer's setup, is it fast enough on your Mac, and which film 
 ## Install
 
 1. Download the latest `Grain-Bridge-<version>.pkg` from [Releases](https://github.com/foresthpark/grainbridge/releases) and open it. It is signed and notarized.
-2. Follow the installer's last page: allow Grain Bridge under **Capture One > Settings > Plugins > Open With Menu**, and click **Allow** when macOS asks whether Grain Bridge may control Capture One.
+2. Follow the installer's last page. For Capture One: allow Grain Bridge under **Capture One > Settings > Plugins > Open With Menu**, and click **Allow** when macOS asks whether Grain Bridge may control Capture One. For Lightroom Classic: nothing to set up, use **Photo > Edit In > Grain Bridge**.
 3. In Grain Bridge's **Settings**, turn on **Check for updates at launch** and **Include beta versions**, so you hear about each beta build.
 
 ## What to try
 
 Over the two weeks, open at least 20 of your own images:
-- Some with **Edit With > Grain Bridge** (the result goes into Capture One's own TIFF, in the original's collection), some with **Scripts > Open raw in Grain Bridge** or Open With.
+- Some with **Edit With > Grain Bridge** (the film develops from Capture One's TIFF with your adjustments, and the result goes back into it), some with **Scripts > Open raw in Grain Bridge** or Open With.
+- In Lightroom Classic, **Edit In > Grain Bridge > Edit a Copy with Lightroom Adjustments**, then Apply twice with different looks.
 - Both **Raw file** and **Capture One edit** as the source.
 - A session and a catalog, if you use both.
 - Compare stocks side by side (pins and the compare grid), use the grain loupe, Apply, and reopen a result to re-edit it.

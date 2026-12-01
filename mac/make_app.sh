@@ -23,6 +23,7 @@ for script in capture-one/*.applescript; do
 done
 # The app icon, made from Assets/AppIcon.png by Assets/make_icon.sh.
 cp Assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp "installer/Grain Bridge.lrtemplate" "$app/Contents/Resources/"
 # Licence texts for everything the app ships (HANDOFF §10): this app and Negs (GPL-3.0), the profiles
 # (CC BY-SA 4.0, in negs-data), rawler (LGPL-2.1) and LibRaw (LGPL-2.1 or CDDL-1.0) inside the helper.
 mkdir -p "$app/Contents/Resources/licenses"
@@ -45,11 +46,16 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>CFBundleDocumentTypes</key><array><dict>
+  <key>CFBundleTypeName</key><string>TIFF image</string>
+  <key>CFBundleTypeRole</key><string>Editor</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>LSItemContentTypes</key><array><string>public.tiff</string></array>
+</dict><dict>
   <key>CFBundleTypeName</key><string>Photo</string>
   <key>CFBundleTypeRole</key><string>Viewer</string>
   <key>LSHandlerRank</key><string>Alternate</string>
   <key>LSItemContentTypes</key><array>
-    <string>public.camera-raw-image</string><string>public.tiff</string><string>public.jpeg</string><string>public.heic</string>
+    <string>public.camera-raw-image</string><string>public.jpeg</string><string>public.heic</string>
   </array>
 </dict></array>
 <key>CFBundleURLTypes</key><array><dict>

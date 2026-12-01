@@ -14,7 +14,8 @@ struct Adjustments: View {
 
     var body: some View {
         Form {
-            if let image = model.image {
+            // A handed TIFF has one source: the host's pixels.
+            if let image = model.image, image.handedTIFF == nil {
                 // Opens the image selected in Capture One again from the other source.
                 Picker("Develop from", selection: Binding(get: { image.source },
                                                           set: { source in Task { await model.openSelected(source: source) } })) {

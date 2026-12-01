@@ -30,8 +30,17 @@ final class BridgeModel {
         /// The raw's white balance matched to Capture One's, as helper params (raw only; nil means as shot).
         var whiteBalance: WhiteBalance?
         var whiteBalanceNote: String?
-        /// Capture One's Edit With TIFF for this image: Apply writes the result into it (EditWith.swift).
-        var editWithFile: URL?
+        /// The TIFF a host handed over (Edit With, Edit In): the film develops from its pixels and Apply writes into it.
+        var handedTIFF: HandedTIFF?
+
+        /// The image's own helper settings on top of the look: the raw's matched white balance (which also keeps
+        /// the helper to one decode), a handed TIFF's colour space.
+        var helperOverrides: [String: JSONValue] {
+            var fields: [String: JSONValue] = [:]
+            if let whiteBalance { fields["io.raw_white_balance"] = whiteBalance.param }
+            if let handedTIFF { fields.merge(handedTIFF.helperOverrides) { $1 } }
+            return fields
+        }
 
         /// Grain and halation scale by the developed frame's share of the full frame. A raw develops whole.
         var cropFraction: Double { source == .raw ? 1 : selection.cropFraction }
@@ -103,7 +112,11 @@ final class BridgeModel {
         presetStore = presets
     }
 
-    var originalEV: Double { image.flatMap { $0.lockedEV[look.metering] } ?? 0 }
+    /// A handed TIFF's Before is the host's edit exactly as the host shows it, so it gets no metering EV.
+    var originalEV: Double {
+        guard let image, image.handedTIFF == nil else { return 0 }
+        return image.lockedEV[look.metering] ?? 0
+    }
 
     private var startup: Task<Void, Never>?
 
@@ -147,18 +160,53 @@ final class BridgeModel {
     func openHandedFile(_ file: URL) async {
         let request = UUID()
         pendingFileRequest = request
-        let editWith = isEditWithHandover(file)
         while isOpening || isApplying || isPlacing || isBatchRunning {
             if isPlacing, let placing { await placing.value }
             else { try? await Task.sleep(for: .milliseconds(100)) }
             guard pendingFileRequest == request, !Task.isCancelled else { return }
         }
         pendingFileRequest = nil
-        await openSelected(handedFile: file, editWith: editWith ? file : nil)
+        // A host's fresh TIFF, or any TIFF when Capture One is not there to describe it, opens as a handed TIFF.
+        // ponytail: an older TIFF while Capture One runs is taken for a Capture One Open With, as before.
+        let isHandedTIFF = HandedTIFF.isFresh(file) || (ImageSource.isTIFF(file) && !isCaptureOneRunning())
+        if isHandedTIFF, records.record(forOutput: file) == nil {
+            await openHandedTIFF(file)
+        } else {
+            await openSelected(handedFile: file)
+        }
+    }
+
+    /// Opens a host's TIFF without asking Capture One anything: the film develops from a private copy of its pixels.
+    func openHandedTIFF(_ file: URL) async {
+        guard !isOpening, !isApplying, !isPlacing else { return }
+        isOpening = true
+        errorMessage = nil
+        defer { isOpening = false }
+        let openStarted = ContinuousClock.now
+        do {
+            let handed = try HandedTIFF.open(file)
+            closeImage()
+            let workFolder = CaptureOne.newExportFolder()
+            try FileManager.default.createDirectory(at: workFolder, withIntermediateDirectories: true)
+            // The snapshot, not the host's file, is what every render reads, so Apply A then B never stacks looks.
+            let snapshot = workFolder.appendingPathComponent("handed.\(file.pathExtension)")
+            // A host's TIFF can be hundreds of MB on another volume: copy it off the main thread.
+            try await Task.detached { try FileManager.default.copyItem(at: file, to: snapshot) }.value
+            // `.captureOneEdit` stands for "developed from the host's pixels, not a raw" for either host.
+            try await open(input: snapshot, source: .captureOneEdit, workFolder: workFolder, selection: .handed(file),
+                           handed: handed)
+            timings["Open (handed TIFF, measure, first preview)"] = ContinuousClock.now - openStarted
+            status = handed.isWritable
+                ? "Apply writes the film into \(file.lastPathComponent)."
+                : "\(file.lastPathComponent) opens for viewing only. To write film into it, use Edit With or Edit In."
+        } catch {
+            status = nil
+            errorMessage = error.localizedDescription
+        }
     }
 
     /// Opens the image selected in Capture One from `source` (the Settings default when nil) and shows it.
-    func openSelected(source requested: ImageSource? = nil, handedFile: URL? = nil, editWith editWithFile: URL? = nil) async {
+    func openSelected(source requested: ImageSource? = nil, handedFile: URL? = nil) async {
         guard !isOpening, !isApplying, !isPlacing else { return }
         isOpening = true
         errorMessage = nil
@@ -166,18 +214,17 @@ final class BridgeModel {
         let openStarted = ContinuousClock.now
         do {
             status = "Reading the selection in Capture One"
-            if let handedFile, editWithFile == nil, let record = records.record(forOutput: handedFile) {
+            if let handedFile, let record = records.record(forOutput: handedFile) {
                 restore(record)
                 return
             }
             var selection: Selection
-            if let handedFile, editWithFile == nil {
+            if let handedFile {
                 selection = try await CaptureOne.selection(selecting: handedFile)
             } else {
                 selection = try await CaptureOne.selection()
             }
-            if let editWithFile { selection = try await editWithSource(selection, file: editWithFile) }
-            else if handedFile == nil, let record = records.record(forOutput: selection.imagePath) {
+            if handedFile == nil, let record = records.record(forOutput: selection.imagePath) {
                 restore(record)
                 return
             }
@@ -211,7 +258,6 @@ final class BridgeModel {
                 try await open(input: try await CaptureOne.exportFull(to: editFolder), source: source,
                                workFolder: editFolder, selection: selection)
             }
-            image?.editWithFile = editWithFile
             timings["Open (\(source.label.lowercased()), measure, first preview)"] = ContinuousClock.now - openStarted
             status = note ?? (source == .raw ? image?.whiteBalanceNote : "Edits made in Capture One after opening need Open again")
         } catch {
@@ -228,6 +274,11 @@ final class BridgeModel {
         original = frame
     }
 
+    /// The handed TIFF as Apply left it, so the next Apply knows the host has not changed it since.
+    func noteWritten(_ revision: HandedTIFF.Revision) {
+        image?.handedTIFF?.revision = revision
+    }
+
     /// Forgets the open image and deletes its work folder (never the source raw).
     func closeImage() {
         if let previous = image { try? FileManager.default.removeItem(at: previous.workFolder) }
@@ -239,7 +290,7 @@ final class BridgeModel {
     }
 
     /// Opens a raw or an exported TIFF: locks the EV, renders the original and the first preview.
-    func open(input: URL, source: ImageSource, workFolder: URL, selection: Selection) async throws {
+    func open(input: URL, source: ImageSource, workFolder: URL, selection: Selection, handed: HandedTIFF? = nil) async throws {
         guard let engine, let catalog else { throw EngineError(message: "The image engine is not running") }
         look = try look.validated(in: catalog)
         status = "Measuring exposure"
@@ -248,7 +299,8 @@ final class BridgeModel {
         // A raw's first original is its neutral development: the white balance match measures it (WhiteBalanceMatch.swift).
         let reply: JSONValue
         do {
-            (_, reply) = try await engine.request(originalCommand(input: input, whiteBalance: source == .raw ? .neutral : nil))
+            (_, reply) = try await engine.request(originalCommand(input: input, whiteBalance: source == .raw ? .neutral : nil,
+                                                                  handed: handed))
         } catch let error as EngineError where source == .raw {
             reference?.export.cancel()
             throw RawUnreadable(message: error.message)
@@ -259,7 +311,7 @@ final class BridgeModel {
         let size = displaySize(of: input) ?? (reply["width"].int, reply["height"].int)
         image = OpenImage(selection: selection, source: source, input: input, workFolder: workFolder,
                           name: selection.variantName.isEmpty ? input.deletingPathExtension().lastPathComponent : selection.variantName,
-                          width: size.width, height: size.height, previewLongEdge: previewLongEdge)
+                          width: size.width, height: size.height, previewLongEdge: previewLongEdge, handedTIFF: handed)
         if source == .raw, let neutral = original { await matchWhiteBalance(neutral: neutral, reference: reference) }
         try await lockExposure()
         await renderPreview()
@@ -303,9 +355,7 @@ final class BridgeModel {
     /// The render that meters `look` on `image`: upstream's in-pipeline auto exposure on a draft-size frame.
     func meteringCommand(look: Look, image: OpenImage) -> [String: JSONValue] {
         var command = renderCommand(look: look, image: image, outputSpace: "sRGB")
-        var overrides = look.meteringOverrides()
-        // Meter the raw as it renders: with its matched white balance (which also keeps the helper to one decode).
-        if let whiteBalance = image.whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
+        let overrides = look.meteringOverrides().merging(image.helperOverrides) { $1 }
         command["params"] = Look.params(defaults: catalog!.defaults, overrides: overrides)
         command["interactive_scale"] = .number(Self.dragLongEdge / image.previewLongEdge)
         return command
@@ -334,8 +384,8 @@ final class BridgeModel {
     /// A loupe crop scales the film format by its share of the frame, so grain keeps its size.
     func renderCommand(look: Look, image: OpenImage, outputSpace: String, loupe: Loupe? = nil) -> [String: JSONValue] {
         let cropFraction = image.cropFraction * (loupe?.fraction ?? 1)
-        var overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace)
-        if let whiteBalance = image.whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
+        let overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace)
+            .merging(image.helperOverrides) { $1 }
         let input = loupe?.crop ?? image.input
         return ["command": .string("render"), "input": .string(input.path), "film": .string(look.film),
                 "paper": .string(look.helperPaper(in: catalog!)),
@@ -344,9 +394,10 @@ final class BridgeModel {
     }
 
     /// The unrendered image (no film) at EV 0, with the raw's white balance when one is given.
-    func originalCommand(input: URL, whiteBalance: WhiteBalance? = nil) -> [String: JSONValue] {
+    func originalCommand(input: URL, whiteBalance: WhiteBalance? = nil, handed: HandedTIFF? = nil) -> [String: JSONValue] {
         var overrides = look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
         if let whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
+        if let handed { overrides.merge(handed.helperOverrides) { $1 } }
         return ["command": .string("original"), "input": .string(input.path),
                 "params": Look.params(defaults: catalog!.defaults, overrides: overrides),
                 "limit_preview": .bool(true), "preview_path": .string(nextFramePath())]

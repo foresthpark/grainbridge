@@ -157,10 +157,11 @@ enum CaptureOne {
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = freeName(in: folder, base: "\(selection.imagePath.deletingPathExtension().lastPathComponent)_sf_\(film)")
         // Copy under a temporary name first so Capture One never sees a half-written file.
-        let partial = target.appendingPathExtension("partial")
+        let partial = stagingFile(beside: target)
         do { try fm.copyItem(at: rendered, to: partial) }
         catch { throw EngineError(message: "Cannot save the result to \(folder.path): \(error.localizedDescription)") }
-        try fm.moveItem(at: partial, to: target)
+        do { try fm.moveItem(at: partial, to: target) }
+        catch { try? fm.removeItem(at: partial); throw error }
         if selection.isSession {
             // Capture One does not always notice files added from outside, so make it look (2026-11-27).
             let shown = try await runScript("show_in_session", [target.path])

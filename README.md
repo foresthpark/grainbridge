@@ -100,7 +100,7 @@ just install-c1-script
 ## Set up Capture One
 
 1. **Scripts menu.** Grain Bridge adds two entries to Capture One's Scripts menu when it is installed and on every launch (`just install-c1-script` does it for a dev build without launching): **Open raw in Grain Bridge** and **Open Capture One edit in Grain Bridge**. Capture One may need a restart to list them. With presets saved, a **Grain Bridge presets** submenu appears there too.
-2. **Right-click Edit With (recommended).** Choose **Edit With > Grain Bridge** (the first time, pick Grain Bridge in Applications with **Other…**). Capture One makes a TIFF of the variant next to the original, in the same collection, and Apply writes the film into that TIFF. No import, so no extra Recent Imports entry. The film still develops from your default source: from the raw unless you change it.
+2. **Right-click Edit With (recommended).** Choose **Edit With > Grain Bridge** (the first time, pick Grain Bridge in Applications with **Other…**). In the Edit With dialog, set **TIFF, 16 bit**, and under ICC Profile choose **Show All > ProPhoto** (Adobe RGB and sRGB also work, with a smaller colour range). Capture One makes a TIFF of the variant with your adjustments, next to the original and in the same collection. Grain Bridge develops the film from that TIFF, and Apply writes the film into it. No import, so no extra Recent Imports entry. To develop from the raw instead, use the Scripts menu.
 3. **Right-click Open With.** Grain Bridge appears under **Open With** once you allow it in **Capture One > Settings > Plugins > Open With Menu**. It opens the image the same way as the Scripts menu, using your default source.
 4. **Automation permission.** The first time, macOS asks whether Grain Bridge may control Capture One. Allow it. You can change this later in System Settings > Privacy & Security > Automation.
 5. **Recipes.** Grain Bridge creates and checks its own export recipes ("spektrafilm full" and "spektrafilm proxy") in each document. You don't need to set them up.
@@ -108,11 +108,17 @@ just install-c1-script
 
 Tip: give the Scripts menu entries keyboard shortcuts in System Settings > Keyboard > Keyboard Shortcuts > App Shortcuts, with Capture One as the application and the entry's exact name as the menu title.
 
+## Set up Lightroom Classic
+
+The installer adds a **Grain Bridge** Edit In preset when Lightroom Classic has been run on this Mac: 16-bit ProPhoto TIFF. Choose **Photo > Edit In > Grain Bridge**, then **Edit a Copy with Lightroom Adjustments**. Lightroom makes a TIFF with your adjustments, stacked with the original, and Grain Bridge writes the film into it. To add Grain Bridge by hand, open **Settings > External Editing > Additional External Editor**, choose Grain Bridge, set TIFF, ProPhoto RGB, 16 bits, and save it as a preset.
+
+Lightroom (the cloud version) is not supported.
+
 ## Using Grain Bridge
 
 ### Open an image
 
-Select one image in Capture One, then open it with Edit With, the Scripts menu, Open With, or `⌘O` in Grain Bridge. The toolbar shows its name and size. Opening locks the exposure for the image and renders the first preview and every thumbnail.
+Select one image in Capture One, then open it with Edit With, the Scripts menu, Open With, or `⌘O` in Grain Bridge. From Lightroom Classic, use Edit In (see below). The toolbar shows its name and size. Opening locks the exposure for the image and renders the first preview and every thumbnail.
 
 ### Choose a look
 
@@ -136,11 +142,11 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 
 **Apply** (or Return) renders the full-resolution image with the same locked exposure as the preview and places it in Capture One:
 
-- **Opened with Edit With:** written into the TIFF Capture One made for it, which is already next to the original and in its collection. Apply again to replace it with another look.
+- **Opened with Edit With or Edit In:** written into the TIFF the host made for it, in that TIFF's colour space and bit depth, with its keywords, rating, copyright and resolution. Capture One and Lightroom Classic show the change without an import. Apply again to replace it with another look; Grain Bridge always develops from the TIFF as it arrived, so looks never stack. If the host changed the file after it opened, Apply stops and asks you to send it again. A TIFF older than two minutes, such as an original opened with Open With, opens for viewing only.
 - **Session:** saved in the session's Capture folder, then listed.
 - **Catalog:** imported; Capture One copies it into the library by its import settings. Every import adds an entry to Capture One's Recent Imports, and scripts cannot avoid that; Edit With does not import.
 
-Outside Edit With, the result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` and so on when that name exists. Your original variant is not changed. Open the result again later and its look is restored for re-editing.
+Outside Edit With and Edit In, the result is named `<raw>_sf_<film>.tif`, with `_2`, `_3` and so on when that name exists. Your original variant is not changed. Open the result again later and its look is restored for re-editing.
 
 Every result is also added to a **Grain Bridge** album in the document, made the first time, so all your film versions are in one place.
 

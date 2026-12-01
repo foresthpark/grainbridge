@@ -1,69 +1,127 @@
-// Capture One's Edit With round trip (Forest, 2026-11-28). Capture One renders a TIFF of the variant next to the
-// original and adds it to the original's own collection, with no import (so no Recent Imports entry), then hands
-// it over. Grain Bridge develops as usual and Apply writes the result into that TIFF, which Capture One picks up
-// (checked in c1-spike-catalog, 2026-11-28). This is CLAUDE.md non-negotiable 6's one exception to never
-// overwriting. The TIFF itself is Capture One's normal render, not a Linear Response export, so it is only the
-// destination: the film develops from the raw, or from the usual export of the edit.
+// A TIFF handed over by a host's external-editor command (Forest, 2026-11-30): Capture One's Edit With or
+// Lightroom Classic's Edit In. The host renders the photo with its edits into a new TIFF and opens it here. Grain
+// Bridge develops the film from those pixels and Apply writes the result into that TIFF, which the host picks
+// up without a reimport (Capture One: c1-spike-catalog, 2026-11-28; Lightroom Classic: checked 2026-11-30).
+// This is CLAUDE.md non-negotiable 6's one exception to never overwriting.
 import CoreGraphics
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
-extension BridgeModel {
-    /// Capture One creates its Edit With file moments before handing it over; an older file is an Open With.
-    static let editWithWindow: TimeInterval = 120
+/// A hidden name of our own beside `target`, for writing a file before it is moved into place: the host never
+/// sees half a file, and a file someone else left beside the target is never touched.
+func stagingFile(beside target: URL) -> URL {
+    target.deletingLastPathComponent().appendingPathComponent(".\(target.lastPathComponent).\(UUID().uuidString).partial")
+}
 
-    /// Whether a handed-over file is Capture One's new Edit With TIFF: a TIFF made in the last two minutes that is
-    /// not one of our own results. Edit With can also make PSD or JPEG, which a TIFF result cannot replace.
-    func isEditWithHandover(_ file: URL, now: Date = Date()) -> Bool {
-        guard ["tif", "tiff"].contains(file.pathExtension.lowercased()), records.record(forOutput: file) == nil,
+extension Selection {
+    /// A handed TIFF in the shape the rest of the app reads: its path, name and a whole-frame crop.
+    /// ponytail: it has no Capture One document, so `isSession` and `documentName` mean nothing here; Apply and
+    /// Diagnostics branch on `OpenImage.handedTIFF` before reading them. An origin enum if a third source appears.
+    static func handed(_ file: URL) -> Selection {
+        Selection(documentName: "", isSession: false, capturesFolder: nil, imagePath: file,
+                  variantName: file.deletingPathExtension().lastPathComponent, cropFraction: 1)
+    }
+}
+
+/// The TIFF a host handed over, as it was when it opened.
+struct HandedTIFF: Equatable {
+    /// The host's file: Apply writes into it. Never read again after opening; the snapshot is.
+    let target: URL
+    /// Apply may write only into a TIFF the host has just made for this hand-over. Anything older might be
+    /// someone's master, so it opens for viewing only.
+    let isWritable: Bool
+    /// The helper's name for the TIFF's colour space, also the space Apply saves in, so the host gets back what it sent.
+    let colorSpace: String
+    let bitDepth: Int
+    /// Size and modification date at open. A different revision at Apply means the host changed the file since.
+    var revision: Revision
+
+    struct Revision: Equatable {
+        let size: Int
+        let modified: Date
+
+        /// Read fresh from disk: `URL.resourceValues` caches per URL object and would miss the host's change.
+        init(of url: URL) throws {
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            size = (attributes[.size] as? NSNumber)?.intValue ?? -1
+            modified = attributes[.modificationDate] as? Date ?? .distantPast
+        }
+    }
+
+    /// A host creates its hand-over TIFF moments before opening it; an older file is an Open With of an existing one.
+    static let freshWindow: TimeInterval = 120
+
+    /// The helper's TIFF writer keeps offsets in 32 bits (vendor/negs rawler writer.rs, `TiffWriter.position`).
+    /// A 16-bit RGB result is 6 bytes a pixel; keep well clear of 4 GiB for tables and metadata.
+    static let maxOutputBytes = 3_800_000_000
+
+    /// Whether `file` looks like a host's fresh hand-over: a TIFF made in the last two minutes.
+    static func isFresh(_ file: URL, now: Date = Date()) -> Bool {
+        guard ImageSource.isTIFF(file),
               let created = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate
         else { return false }
-        return now.timeIntervalSince(created) < Self.editWithWindow
+        return now.timeIntervalSince(created) < freshWindow
     }
 
-    /// The camera raw the Edit With TIFF was made from: Capture One names it after the image, in the same folder.
-    /// ponytail: by name only; an Edit With naming setting that changes the name sends it to the edit route.
-    static func sourceRaw(beside tiff: URL) -> URL? {
-        let stem = tiff.deletingPathExtension().lastPathComponent
-        let siblings = (try? FileManager.default.contentsOfDirectory(at: tiff.deletingLastPathComponent(),
-                                                                       includingPropertiesForKeys: nil)) ?? []
-        return siblings.first { $0.deletingPathExtension().lastPathComponent == stem && ImageSource.isRaw($0) }
+    /// Checks the TIFF is one the film render can read, and notes its colour space and revision.
+    static func open(_ target: URL, now: Date = Date()) throws -> HandedTIFF {
+        let revision = try Revision(of: target)
+        guard let source = CGImageSourceCreateWithURL(target as CFURL, nil),
+              CGImageSourceGetType(source) as String? == UTType.tiff.identifier
+        else { throw EngineError(message: "\(target.lastPathComponent) is not a TIFF. Set the host to hand over TIFF files.") }
+        guard CGImageSourceGetCount(source) == 1,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else { throw EngineError(message: "\(target.lastPathComponent) has more than one image. Hand over a single flattened TIFF.") }
+        let depth = properties[kCGImagePropertyDepth] as? Int ?? 0
+        let hasAlpha = properties[kCGImagePropertyHasAlpha] as? Bool ?? false
+        guard properties[kCGImagePropertyColorModel] as? String == kCGImagePropertyColorModelRGB as String,
+              !hasAlpha, depth == 8 || depth == 16
+        else { throw EngineError(message: "\(target.lastPathComponent) must be RGB, 8 or 16 bits, without transparency. Set the host to TIFF, RGB, 16 bits.") }
+        // ponytail: hosts bake orientation into the pixels of the copy they hand over; rotated TIFFs wait until one appears.
+        guard (properties[kCGImagePropertyOrientation] as? Int ?? 1) == 1 else {
+            throw EngineError(message: "\(target.lastPathComponent) is stored rotated. Hand over a copy with the host's adjustments, which is upright.")
+        }
+        let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+        let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+        let (bytes, overflow) = (6 * width).multipliedReportingOverflow(by: height)
+        guard width > 0, height > 0, !overflow, bytes <= maxOutputBytes else {
+            throw EngineError(message: "\(target.lastPathComponent) is too large to save as a TIFF here. Hand over a smaller copy.")
+        }
+        guard let space = colorSpace(profile: properties[kCGImagePropertyProfileName] as? String) else {
+            throw EngineError(message: "\(target.lastPathComponent) has no ProPhoto RGB, Adobe RGB or sRGB profile. Set the host to one of these.")
+        }
+        // ponytail: freshness stands in for "the host made this copy for us"; a layered master is never fresh.
+        return HandedTIFF(target: target, isWritable: isFresh(target, now: now), colorSpace: space, bitDepth: depth,
+                          revision: revision)
     }
 
-    /// What to develop for an Edit With handover. Capture One may have selected the new TIFF rather than the image
-    /// it was made from; then the raw beside it stands in, with its own crop (its first variant).
-    func editWithSource(_ selection: Selection, file: URL) async throws -> Selection {
-        guard selection.imagePath == file, let raw = Self.sourceRaw(beside: file) else { return selection }
-        return try await CaptureOne.selection(ofImageAt: raw)
+    /// The helper settings that read this TIFF's pixels in its own colour space.
+    var helperOverrides: [String: JSONValue] { ["io.input_color_space": .string(colorSpace)] }
+
+    /// The helper's colour space for an embedded profile's name. Capture One's and Lightroom's ProPhoto profiles
+    /// both call themselves "ProPhoto RGB"; Capture One's sRGB is "sRGB Color Space Profile".
+    static func colorSpace(profile: String?) -> String? {
+        guard let profile = profile?.lowercased() else { return nil }
+        if profile.contains("prophoto") || profile.contains("romm") { return "ProPhoto RGB" }
+        if profile.contains("adobe rgb") { return "Adobe RGB (1998)" }
+        if profile.contains("srgb") { return "sRGB" }
+        return nil
     }
 
-    /// Swaps the result in for Capture One's Edit With file in one rename, so Capture One never reads half a file.
-    static func replace(_ target: URL, with rendered: URL) throws {
-        let partial = target.appendingPathExtension("partial")
-        try? FileManager.default.removeItem(at: partial)
-        try FileManager.default.copyItem(at: rendered, to: partial)
-        guard rename(partial.path, target.path) == 0 else {
-            try? FileManager.default.removeItem(at: partial)
+    /// Moves a finished file (written to `stagingFile(beside: target)`) over the host's file in one rename, so the
+    /// host never reads half a file. Refuses if the host changed the file since it opened, and returns the new
+    /// revision for the next Apply. The caller removes `staged` if this throws.
+    func commit(_ staged: URL) throws -> Revision {
+        guard isWritable else {
+            throw EngineError(message: "\(target.lastPathComponent) was not made for this edit, so it is not changed. To write film into it, use Edit With or Edit In.")
+        }
+        guard (try? Revision(of: target)) == revision else {
+            throw EngineError(message: "\(target.lastPathComponent) changed in the host after it opened here. Send it again.")
+        }
+        guard rename(staged.path, target.path) == 0 else {
             throw EngineError(message: "Cannot write the result into \(target.lastPathComponent): \(String(cString: strerror(errno)))")
         }
-    }
-
-    func writeBack(_ rendered: URL, into target: URL, crop: CGRect?, record: (URL) -> RenderRecord) async {
-        defer {
-            try? FileManager.default.removeItem(at: rendered)
-            isPlacing = false
-        }
-        do {
-            try Self.replace(target, with: rendered)
-            try? records.add(record(target))
-            status = "Wrote the film into \(target.lastPathComponent) in Capture One. Apply again to replace it with another look."
-            if let crop {
-                do { try await CaptureOne.setCrop(crop, on: target) }
-                catch { status = "Wrote \(target.lastPathComponent) uncropped: \(error.localizedDescription) Crop it there like the original." }
-            }
-            await CaptureOne.addToAlbum(target)
-        } catch {
-            status = nil
-            errorMessage = error.localizedDescription
-        }
+        return try Revision(of: target)
     }
 }

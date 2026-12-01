@@ -1,0 +1,12 @@
+s = {
+	id = "6B1F9D2E-3C47-4E8A-9B15-0D2C7A4E5F61",
+	internalName = "Grain Bridge",
+	title = "Grain Bridge",
+	type = "ExternalEditor",
+	value = {
+		externalEditingFormat = "TIFF_None_16_ProPhotoRGB",
+		externalEditingFormat_dpi = 300,
+		externalEditorFullPath = "@APP@",
+	},
+	version = 0,
+}

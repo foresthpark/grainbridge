@@ -14,9 +14,12 @@ extension BridgeModel {
             "Render backend: \(backend ?? "not used yet")",
         ]
         if let image {
-            let opened = image.editWithFile == nil ? "the Capture One selection" : "Edit With"
             lines.append("Open image: \(image.width)×\(image.height), crop fraction \(String(format: "%.2f", image.selection.cropFraction))")
-            lines.append("Opened from \(opened) in a \(image.selection.isSession ? "session" : "catalog"), developed from \(image.source.label.lowercased())")
+            if let handed = image.handedTIFF {
+                lines.append("Opened from a host's Edit With or Edit In: \(handed.bitDepth)-bit \(handed.colorSpace), \(handed.isWritable ? "writable" : "view only")")
+            } else {
+                lines.append("Opened from the Capture One selection in a \(image.selection.isSession ? "session" : "catalog"), developed from \(image.source.label.lowercased())")
+            }
             // Camera make and model are image metadata: shown in the copied text, where the user can remove them.
             if image.source == .raw, let camera = Self.camera(of: image.input) { lines.append("Camera: \(camera)") }
         }
@@ -39,7 +42,7 @@ extension BridgeModel {
     /// The open image's names, which error messages quote without a path.
     private var knownNames: [String] {
         guard let image else { return [] }
-        let files = [image.selection.imagePath, image.input] + (image.editWithFile.map { [$0] } ?? [])
+        let files = [image.selection.imagePath, image.input]
         return files.flatMap { [$0.lastPathComponent, $0.deletingPathExtension().lastPathComponent] }
             + [image.selection.variantName, image.name]
     }
