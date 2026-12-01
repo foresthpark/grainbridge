@@ -5,8 +5,13 @@ import Foundation
 extension BridgeModel {
     /// Renders at full resolution and adds the result to Capture One (16-bit ProPhoto), or writes it into the
     /// TIFF a host handed over (in that TIFF's own colour space and bit depth).
-    func apply() async {
+    /// `confirmed` answers the question a re-edit of a changed file asks first (`HandedTIFF.changedSinceWritten`).
+    func apply(confirmed: Bool = false) async {
         guard let image, let engine, let catalog, !isApplying, !isPlacing else { return }
+        if image.handedTIFF?.changedSinceWritten == true {
+            guard confirmed else { isConfirmingReplace = true; return }
+            acceptHandedChanges()
+        }
         isApplying = true
         errorMessage = nil
         defer { isApplying = false }
@@ -30,8 +35,13 @@ extension BridgeModel {
             _ = try await engine.renderThenSave(render: render, save: ["output": .string(rendered.path), "save_options": saveOptions])
             // Apply asks for a display frame it never shows.
             try? FileManager.default.removeItem(atPath: render["preview_path"]?.string ?? "")
-            if let handed = image.handedTIFF {
-                await writeBack(rendered, into: handed, snapshot: image.input)
+            if let handed = self.image?.handedTIFF {
+                await writeBack(rendered, into: handed, snapshot: image.input) { id, preFilm, revision in
+                    RenderRecord(output: handed.target.path, source: handed.target.path, sourceVariant: image.name, look: look,
+                                 lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: 1,
+                                 engine: RenderRecords.currentEngine, created: Date(), developedFrom: image.source,
+                                 id: id, preFilm: preFilm.path, handedRevision: revision)
+                }
                 return
             }
             // A catalog import takes Capture One about 12 s for 40 MP (2026-11-25 timings), so it runs on its own.
@@ -90,24 +100,36 @@ extension BridgeModel {
         }
     }
 
-    /// Swaps the result into the host's TIFF. The host picks the change up itself; nothing else is written.
-    private func writeBack(_ rendered: URL, into handed: HandedTIFF, snapshot: URL) async {
+    /// Swaps the result into the host's TIFF and records how it was made, for a re-edit. The first Apply keeps the
+    /// photo as handed over (`snapshot`) as the pre-film copy; a clone on APFS, so it costs no time or space until
+    /// the work folder goes. The host picks the change up itself.
+    private func writeBack(_ rendered: URL, into handed: HandedTIFF, snapshot: URL,
+                           record: @escaping (UUID, URL, HandedTIFF.Revision) -> RenderRecord) async {
         status = "Writing the film into \(handed.target.lastPathComponent)"
+        let preFilmFolder = records.preFilmFolder
         do {
             // Re-encoding a full-size TIFF takes about a second: off the main thread. The metadata goes straight
             // into the staging file beside the target, so the swap is a rename. If anything fails, the host's
-            // file is left as it was.
-            let revision = try await Task.detached {
+            // file is left as it was (a pre-film copy made on the way is pruned at the next launch).
+            let (id, preFilm, revision) = try await Task.detached {
+                let id = UUID()
                 let staged = stagingFile(beside: handed.target)
                 defer {
                     try? FileManager.default.removeItem(at: rendered)
                     try? FileManager.default.removeItem(at: staged)
                 }
-                try HandedMetadata.copy(from: snapshot, onto: rendered, to: staged)
-                return try handed.commit(staged)
+                let preFilm = try handed.preFilm ?? {
+                    let copy = preFilmFolder.appendingPathComponent("\(id.uuidString).tif")
+                    try FileManager.default.createDirectory(at: preFilmFolder, withIntermediateDirectories: true)
+                    try FileManager.default.copyItem(at: snapshot, to: copy)
+                    return copy
+                }()
+                try HandedMetadata.copy(metadataFrom: handed.target, pixelsFrom: rendered, to: staged, renderID: id)
+                return (id, preFilm, try handed.commit(staged))
             }.value
-            noteWritten(revision)
-            status = "Wrote the film into \(handed.target.lastPathComponent). Apply again to replace it with another look."
+            noteWritten(revision, preFilm: preFilm)
+            try? records.add(record(id, preFilm, revision))
+            status = "Wrote the film into \(handed.target.lastPathComponent). Apply again, or open the file later, to change the look."
         } catch {
             status = nil
             errorMessage = error.localizedDescription

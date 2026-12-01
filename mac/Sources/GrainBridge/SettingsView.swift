@@ -8,14 +8,17 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Picker("Open images from", selection: $defaultSource) {
-                ForEach(ImageSource.allCases) { Text($0.label).tag($0) }
+            // Edit With and Edit In always develop from the editor's TIFF, so the choice only exists with Capture One.
+            if Hosts.hasCaptureOne {
+                Picker("Open images from", selection: $defaultSource) {
+                    ForEach(ImageSource.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.radioGroup)
+                Text("Raw file: full highlight range from the camera file; Capture One's white balance is matched, other edits are not used. Capture One edit: every edit you made, clipped at white. Applies to ⌘O and Open With; the Scripts menu has an entry for each.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .pickerStyle(.radioGroup)
-            Text("Raw file: full highlight range from the camera file; Capture One's white balance is matched, other edits are not used. Capture One edit: every edit you made, clipped at white. Applies to ⌘O and Open With; the Scripts menu has an entry for each.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
 
             Toggle("Check for updates at launch", isOn: $checksForUpdates)
             Toggle("Include beta versions", isOn: $includesBetaVersions)

@@ -1,4 +1,5 @@
-// Batch apply: one look on every image selected in Capture One, with per-image status.
+// Batch apply: one look on every image selected in Capture One, or on every photo a host handed over at once,
+// with per-image status.
 import SwiftUI
 
 struct BatchSheet: View {
@@ -10,7 +11,7 @@ struct BatchSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Apply to the selected images").font(.headline)
+            Text(isHanded ? "Apply to these photos" : "Apply to the selected images").font(.headline)
             Form {
                 Picker("Look", selection: $presetID) {
                     Text("Current look").tag(UUID?.none)
@@ -20,13 +21,14 @@ struct BatchSheet: View {
                     ForEach(ExposurePolicy.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
             }
-            Text("Each image is exported, rendered and added like a single Apply. Grain placement is the same on every image of one size until upstream supports seeding.")
+            Text((isHanded ? "Each photo is developed and written back into its file like a single Apply." : "Each image is exported, rendered and added like a single Apply.")
+                 + " Grain placement is the same on every image of one size until upstream supports seeding.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             List(model.batch) { item in
                 HStack {
-                    Text(item.variant.name)
+                    Text(item.name)
                     Spacer()
                     stateLabel(item.state)
                 }
@@ -34,8 +36,10 @@ struct BatchSheet: View {
             .frame(minHeight: 180)
 
             HStack {
-                Button("Refresh selection") { Task { await model.prepareBatch() } }
-                    .disabled(model.isBatchRunning)
+                if !isHanded {
+                    Button("Refresh selection") { Task { await model.prepareBatch() } }
+                        .disabled(model.isBatchRunning)
+                }
                 Spacer()
                 if model.isBatchRunning {
                     Button("Cancel remaining") { model.cancelBatch() }
@@ -52,8 +56,11 @@ struct BatchSheet: View {
         }
         .padding(16)
         .frame(width: 520, height: 460)
-        .task { await model.prepareBatch() }
+        .task { if !isHanded { await model.prepareBatch() } }
     }
+
+    /// Photos a host handed over, not Capture One's selection.
+    private var isHanded: Bool { model.batch.first?.isHanded ?? false }
 
     private var look: Look {
         model.presets.first { $0.id == presetID }?.look ?? model.look
@@ -68,7 +75,7 @@ struct BatchSheet: View {
         switch state {
         case .waiting: Text("Waiting").foregroundStyle(.secondary)
         case .working(let step): HStack(spacing: 6) { ProgressView().controlSize(.small); Text(step) }
-        case .done: Label("Added", systemImage: "checkmark.circle").foregroundStyle(.green)
+        case .done: Label(isHanded ? "Written" : "Added", systemImage: "checkmark.circle").foregroundStyle(.green)
         case .failed(let message): Label("Failed", systemImage: "exclamationmark.triangle").foregroundStyle(.red).help(message)
         case .cancelled: Text("Cancelled").foregroundStyle(.secondary)
         }

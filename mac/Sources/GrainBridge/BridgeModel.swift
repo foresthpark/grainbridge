@@ -54,7 +54,7 @@ final class BridgeModel {
     private(set) var zoom = 1.0
     /// The unrendered image at EV 0. Views show it with `originalEV` applied, as Python's prophoto_to_srgb did.
     private(set) var original: CGImage?
-    private(set) var isOpening = false
+    var isOpening = false
     private(set) var isRendering = false
     var isApplying = false
     /// Capture One is importing an applied result. Previews keep working; Open and Apply wait for it.
@@ -65,6 +65,9 @@ final class BridgeModel {
     var batch: [BatchItem] = []
     var isBatchRunning = false
     var isBatchCancelled = false
+    var isShowingBatch = false
+    /// Apply's question before replacing a re-edited file that changed since Grain Bridge wrote it.
+    var isConfirmingReplace = false
     var status: String?
     var errorMessage: String?
     /// A newer release found by the update check (Updates.swift), shown as a banner.
@@ -130,6 +133,13 @@ final class BridgeModel {
     private func startEngine() async {
         EarlierNamesMigration.run(defaults: defaults)
         presetStore.installOpenEntries(from: Bundle.main.url(forResource: "capture-one", withExtension: nil))
+        // Only an app bundle: `swift test` and `swift run` have no stable path to put in Lightroom's preset.
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            LightroomPreset.install(lightroom: Hosts.lightroomFolder,
+                                    template: Bundle.main.url(forResource: "Grain Bridge", withExtension: "lrtemplate"),
+                                    appPath: Bundle.main.bundlePath)
+        }
+        records.prunePreFilm()
         try? FileManager.default.removeItem(at: CaptureOne.exportsFolder)
         do {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -155,55 +165,10 @@ final class BridgeModel {
         var errorDescription: String? { "The raw could not be read: \(message)" }
     }
 
-    private var pendingFileRequest: UUID?
-
-    func openHandedFile(_ file: URL) async {
-        let request = UUID()
-        pendingFileRequest = request
-        while isOpening || isApplying || isPlacing || isBatchRunning {
-            if isPlacing, let placing { await placing.value }
-            else { try? await Task.sleep(for: .milliseconds(100)) }
-            guard pendingFileRequest == request, !Task.isCancelled else { return }
-        }
-        pendingFileRequest = nil
-        // A host's fresh TIFF, or any TIFF when Capture One is not there to describe it, opens as a handed TIFF.
-        // ponytail: an older TIFF while Capture One runs is taken for a Capture One Open With, as before.
-        let isHandedTIFF = HandedTIFF.isFresh(file) || (ImageSource.isTIFF(file) && !isCaptureOneRunning())
-        if isHandedTIFF, records.record(forOutput: file) == nil {
-            await openHandedTIFF(file)
-        } else {
-            await openSelected(handedFile: file)
-        }
-    }
-
-    /// Opens a host's TIFF without asking Capture One anything: the film develops from a private copy of its pixels.
-    func openHandedTIFF(_ file: URL) async {
-        guard !isOpening, !isApplying, !isPlacing else { return }
-        isOpening = true
-        errorMessage = nil
-        defer { isOpening = false }
-        let openStarted = ContinuousClock.now
-        do {
-            let handed = try HandedTIFF.open(file)
-            closeImage()
-            let workFolder = CaptureOne.newExportFolder()
-            try FileManager.default.createDirectory(at: workFolder, withIntermediateDirectories: true)
-            // The snapshot, not the host's file, is what every render reads, so Apply A then B never stacks looks.
-            let snapshot = workFolder.appendingPathComponent("handed.\(file.pathExtension)")
-            // A host's TIFF can be hundreds of MB on another volume: copy it off the main thread.
-            try await Task.detached { try FileManager.default.copyItem(at: file, to: snapshot) }.value
-            // `.captureOneEdit` stands for "developed from the host's pixels, not a raw" for either host.
-            try await open(input: snapshot, source: .captureOneEdit, workFolder: workFolder, selection: .handed(file),
-                           handed: handed)
-            timings["Open (handed TIFF, measure, first preview)"] = ContinuousClock.now - openStarted
-            status = handed.isWritable
-                ? "Apply writes the film into \(file.lastPathComponent)."
-                : "\(file.lastPathComponent) opens for viewing only. To write film into it, use Edit With or Edit In."
-        } catch {
-            status = nil
-            errorMessage = error.localizedDescription
-        }
-    }
+    /// The newest handed-file request; an older one still waiting gives way to it (HandedOpen.swift).
+    var pendingFileRequest: UUID?
+    /// Files handed over in the current burst, gathered before deciding between one image and a batch.
+    var handedArrivals: [URL] = []
 
     /// Opens the image selected in Capture One from `source` (the Settings default when nil) and shows it.
     func openSelected(source requested: ImageSource? = nil, handedFile: URL? = nil) async {
@@ -275,8 +240,14 @@ final class BridgeModel {
     }
 
     /// The handed TIFF as Apply left it, so the next Apply knows the host has not changed it since.
-    func noteWritten(_ revision: HandedTIFF.Revision) {
+    func noteWritten(_ revision: HandedTIFF.Revision, preFilm: URL) {
         image?.handedTIFF?.revision = revision
+        image?.handedTIFF?.preFilm = preFilm
+    }
+
+    /// The user agreed to replace a re-edited file that changed since Grain Bridge wrote it.
+    func acceptHandedChanges() {
+        image?.handedTIFF?.changedSinceWritten = false
     }
 
     /// Forgets the open image and deletes its work folder (never the source raw).

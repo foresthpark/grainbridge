@@ -102,6 +102,17 @@ final class EditWithTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "the host wrote metadata")
     }
 
+    /// A host writes a burst's copies one after another: each older copy counts from the next newer one.
+    func testFreshnessInABurstChainsFromTheNewestFile() {
+        let arrived = Date()
+        let created = [arrived - 180, arrived - 10, arrived - 100, arrived - 1000]
+        XCTAssertEqual(HandedTIFF.freshInGroup(created: created, arrived: arrived), [true, true, true, false],
+                       "180 s old counts: 80 s before the 100 s one, itself 90 s before the 10 s one")
+        XCTAssertEqual(HandedTIFF.freshInGroup(created: [arrived - 10, arrived - 200], arrived: arrived), [true, false],
+                       "a gap longer than the window ends the chain")
+        XCTAssertEqual(HandedTIFF.freshInGroup(created: [arrived - 500], arrived: arrived), [false])
+    }
+
     func testOpenWithDuringApplyWaitsForPlacementAndUsesHandedFile() async throws {
         let records = RenderRecords(file: directory.appendingPathComponent("records.json"))
         let model = BridgeModel(records: records)
@@ -156,7 +167,10 @@ final class HandedMetadataTests: XCTestCase {
         let rendered = try write("rendered.tif", fill: 0x90, metadata: nil, dpi: 72)
         let output = directory.appendingPathComponent("output.tif")
 
-        try HandedMetadata.copy(from: snapshot, onto: rendered, to: output)
+        let renderID = UUID()
+        try HandedMetadata.copy(metadataFrom: snapshot, pixelsFrom: rendered, to: output, renderID: renderID)
+        XCTAssertEqual(HandedMetadata.renderID(of: output), renderID, "a re-edit finds its record by this tag")
+        XCTAssertNil(HandedMetadata.renderID(of: snapshot))
 
         let result = try XCTUnwrap(CGImageSourceCreateWithURL(output as CFURL, nil))
         let metadata = try XCTUnwrap(CGImageSourceCopyMetadataAtIndex(result, 0, nil))
@@ -177,5 +191,105 @@ final class HandedMetadataTests: XCTestCase {
         let (pixels, profile) = try decoded(output)
         XCTAssertEqual(pixels, expectedPixels)
         XCTAssertEqual(profile, expectedProfile)
+    }
+}
+
+/// Records of handed results, their pre-film copies, and what Lightroom-only users see.
+final class HandedRecordsAndHostsTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("handed-records-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        if let directory { try? FileManager.default.removeItem(at: directory) }
+    }
+
+    func testOldRecordsDecodeAndHandedRecordsAreFoundById() throws {
+        let records = RenderRecords(file: directory.appendingPathComponent("renders.json"))
+        try records.add(RenderRecord(output: "/a.tif", source: "/a.cr3", sourceVariant: "a", look: Look(film: "kodak_portra_400"),
+                                     lockedEV: 0, cropFraction: 1, engine: "x", created: Date()))
+        XCTAssertFalse(try String(contentsOf: records.file, encoding: .utf8).contains("preFilm"), "written as before re-edit")
+        XCTAssertEqual(records.all().count, 1, "and read back")
+        let id = UUID()
+        try records.add(RenderRecord(output: "/b.tif", source: "/b.tif", sourceVariant: "b", look: Look(film: "kodak_portra_400"),
+                                     lockedEV: 0, cropFraction: 1, engine: "x", created: Date(), id: id, preFilm: "/p.tif",
+                                     handedRevision: .init(size: 3, modified: Date(timeIntervalSince1970: 5))))
+        XCTAssertEqual(records.record(id: id)?.preFilm, "/p.tif")
+        XCTAssertEqual(records.record(id: id)?.handedRevision, .init(size: 3, modified: Date(timeIntervalSince1970: 5)))
+        let precise = HandedTIFF.Revision(size: 1, modified: Date(timeIntervalSinceReferenceDate: 817_000_000.123456789))
+        try records.add(RenderRecord(output: "/c.tif", source: "/c.tif", sourceVariant: "c", look: Look(film: "kodak_portra_400"),
+                                     lockedEV: 0, cropFraction: 1, engine: "x", created: Date(), id: UUID(), handedRevision: precise))
+        XCTAssertEqual(records.all().last?.handedRevision, precise, "sub-second dates survive, so a quick rewrite still counts")
+    }
+
+    func testPruneKeepsOnlyPreFilmCopiesOfResultsStillOnDisk() throws {
+        let records = RenderRecords(file: directory.appendingPathComponent("renders.json"))
+        try FileManager.default.createDirectory(at: records.preFilmFolder, withIntermediateDirectories: true)
+        let kept = records.preFilmFolder.appendingPathComponent("kept.tif")
+        let gone = records.preFilmFolder.appendingPathComponent("gone.tif")
+        let stray = records.preFilmFolder.appendingPathComponent("stray.tif")
+        for file in [kept, gone, stray] { try Data("x".utf8).write(to: file) }
+        let output = directory.appendingPathComponent("result.tif")
+        try Data("x".utf8).write(to: output)
+        for (out, preFilm) in [(output.path, kept.path), (directory.appendingPathComponent("deleted.tif").path, gone.path)] {
+            try records.add(RenderRecord(output: out, source: out, sourceVariant: "", look: Look(film: "kodak_portra_400"),
+                                         lockedEV: 0, cropFraction: 1, engine: "x", created: Date(), preFilm: preFilm))
+        }
+        records.prunePreFilm()
+        let left = try FileManager.default.contentsOfDirectory(atPath: records.preFilmFolder.path)
+        XCTAssertEqual(left, ["kept.tif"])
+    }
+
+    func testEmptyStateNamesOnlyTheEditorsOnThisMac() {
+        XCTAssertFalse(Hosts.emptyStateText(captureOne: false, lightroom: true).contains("Capture One"))
+        XCTAssertTrue(Hosts.emptyStateText(captureOne: false, lightroom: true).contains("Edit In"))
+        XCTAssertFalse(Hosts.emptyStateText(captureOne: true, lightroom: false).contains("Lightroom"))
+        let both = Hosts.emptyStateText(captureOne: true, lightroom: true)
+        XCTAssertTrue(both.contains("Edit With") && both.contains("Edit In"))
+        XCTAssertTrue(Hosts.emptyStateText(captureOne: false, lightroom: false).contains("works with"))
+    }
+
+    func testLightroomPresetIsAddedRepairedAndOtherPresetsLeftAlone() throws {
+        let lightroom = directory.appendingPathComponent("Lightroom")
+        let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../installer/Grain Bridge.lrtemplate").standardized
+        let app = directory.appendingPathComponent("Grain Bridge.app")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+
+        LightroomPreset.install(lightroom: lightroom, template: template, appPath: app.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: lightroom.path), "no Lightroom, nothing written")
+
+        let presets = lightroom.appendingPathComponent("External Editor Presets")
+        try FileManager.default.createDirectory(at: presets, withIntermediateDirectories: true)
+        let dehancer = presets.appendingPathComponent("Dehancer.lrtemplate")
+        let dehancerText = "s = { id = \"other\", value = { externalEditorFullPath = \"/nowhere/Dehancer.app\", }, }"
+        try Data(dehancerText.utf8).write(to: dehancer)
+        let ours = presets.appendingPathComponent("Grain Bridge.lrtemplate")
+
+        LightroomPreset.install(lightroom: lightroom, template: template, appPath: app.path)
+        var text = try String(contentsOf: ours, encoding: .utf8)
+        XCTAssertEqual(LightroomPreset.editorPath(in: text), app.path)
+        XCTAssertTrue(text.contains("TIFF_None_16_ProPhotoRGB"))
+
+        // A moved app: only the path changes, and only in our preset.
+        let renamed = presets.appendingPathComponent("My film.lrtemplate")
+        try FileManager.default.moveItem(at: ours, to: renamed)
+        try text.replacingOccurrences(of: "300", with: "240").write(to: renamed, atomically: true, encoding: .utf8)
+        let moved = directory.appendingPathComponent("Moved/Grain Bridge.app")
+        try FileManager.default.createDirectory(at: moved, withIntermediateDirectories: true)
+        try FileManager.default.removeItem(at: app)
+        LightroomPreset.install(lightroom: lightroom, template: template, appPath: moved.path)
+        text = try String(contentsOf: renamed, encoding: .utf8)
+        XCTAssertEqual(LightroomPreset.editorPath(in: text), moved.path)
+        XCTAssertTrue(text.contains("240"), "the user's own settings stay")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ours.path), "no second preset")
+
+        // Pointing at an app that exists: left alone.
+        LightroomPreset.install(lightroom: lightroom, template: template, appPath: "/elsewhere/Grain Bridge.app")
+        XCTAssertEqual(LightroomPreset.editorPath(in: try String(contentsOf: renamed, encoding: .utf8)), moved.path)
+        XCTAssertEqual(try String(contentsOf: dehancer, encoding: .utf8), dehancerText)
     }
 }

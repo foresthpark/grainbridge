@@ -30,16 +30,42 @@ struct HandedTIFF: Equatable {
     let target: URL
     /// Apply may write only into a TIFF the host has just made for this hand-over. Anything older might be
     /// someone's master, so it opens for viewing only.
-    let isWritable: Bool
+    var isWritable: Bool
     /// The helper's name for the TIFF's colour space, also the space Apply saves in, so the host gets back what it sent.
     let colorSpace: String
     let bitDepth: Int
     /// Size and modification date at open. A different revision at Apply means the host changed the file since.
     var revision: Revision
+    /// The photo as the host first handed it over, kept by the first Apply (RenderRecords.preFilmFolder). Set on a
+    /// re-edit, where it is also what the film develops from.
+    var preFilm: URL?
+    /// A re-edit of a file that changed since Grain Bridge wrote it: Apply asks before replacing it.
+    var changedSinceWritten = false
 
-    struct Revision: Equatable {
+    struct Revision: Equatable, Codable {
         let size: Int
         let modified: Date
+
+        /// The date as Date's own seconds (since 2001), exactly: the records' ISO 8601 dates keep whole seconds
+        /// only, converting to 1970 seconds rounds, and a rewrite within the same second must still count as a change.
+        private enum CodingKeys: String, CodingKey { case size, modified }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            size = try container.decode(Int.self, forKey: .size)
+            modified = Date(timeIntervalSinceReferenceDate: try container.decode(Double.self, forKey: .modified))
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(size, forKey: .size)
+            try container.encode(modified.timeIntervalSinceReferenceDate, forKey: .modified)
+        }
+
+        init(size: Int, modified: Date) {
+            self.size = size
+            self.modified = modified
+        }
 
         /// Read fresh from disk: `URL.resourceValues` caches per URL object and would miss the host's change.
         init(of url: URL) throws {
@@ -64,8 +90,22 @@ struct HandedTIFF: Equatable {
         return now.timeIntervalSince(created) < freshWindow
     }
 
-    /// Checks the TIFF is one the film render can read, and notes its colour space and revision.
-    static func open(_ target: URL, now: Date = Date()) throws -> HandedTIFF {
+    /// Which files of one hand-over burst the host made for it. A host writes its copies one after another, so the
+    /// newest counts from `arrived` and each older one from the next newer file's creation.
+    static func freshInGroup(created: [Date], arrived: Date) -> [Bool] {
+        var fresh = Array(repeating: false, count: created.count)
+        var reference = arrived
+        for index in created.indices.sorted(by: { created[$0] > created[$1] }) {
+            guard reference.timeIntervalSince(created[index]) < freshWindow else { break }
+            fresh[index] = true
+            reference = created[index]
+        }
+        return fresh
+    }
+
+    /// Checks the TIFF is one the film render can read, and notes its colour space and revision. `writable` overrides
+    /// the freshness test, for a burst (`freshInGroup`) or a re-edit.
+    static func open(_ target: URL, now: Date = Date(), writable: Bool? = nil) throws -> HandedTIFF {
         let revision = try Revision(of: target)
         guard let source = CGImageSourceCreateWithURL(target as CFURL, nil),
               CGImageSourceGetType(source) as String? == UTType.tiff.identifier
@@ -92,7 +132,7 @@ struct HandedTIFF: Equatable {
             throw EngineError(message: "\(target.lastPathComponent) has no ProPhoto RGB, Adobe RGB or sRGB profile. Set the host to one of these.")
         }
         // ponytail: freshness stands in for "the host made this copy for us"; a layered master is never fresh.
-        return HandedTIFF(target: target, isWritable: isFresh(target, now: now), colorSpace: space, bitDepth: depth,
+        return HandedTIFF(target: target, isWritable: writable ?? isFresh(target, now: now), colorSpace: space, bitDepth: depth,
                           revision: revision)
     }
 

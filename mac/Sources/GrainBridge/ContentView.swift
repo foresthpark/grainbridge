@@ -7,7 +7,6 @@ struct ContentView: View {
     @State private var isComparing = false
     @State private var isDragging = false
     @State private var compareKeyMonitor: Any?
-    @State private var isShowingBatch = false
 
     private static let compareKey = "\\"
 
@@ -35,7 +34,7 @@ struct ContentView: View {
         .toolbar { toolbar }
         .onChange(of: model.look) { Task { await model.lookChanged(isDragging: isDragging) } }
         .onAppear(perform: installCompareKey)
-        .sheet(isPresented: $isShowingBatch) { BatchSheet(model: model) }
+        .sheet(isPresented: $model.isShowingBatch) { BatchSheet(model: model) }
         .alert("Check for Grain Bridge updates at launch?", isPresented: $model.isAskingUpdateConsent) {
             Button("Check automatically") { Task { await model.setUpdateConsent(true) } }
             Button("Don't check", role: .cancel) { Task { await model.setUpdateConsent(false) } }
@@ -46,24 +45,34 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        // Both read Capture One's selection. Edit With and Edit In open images without them.
         ToolbarItem(placement: .navigation) {
-            Button(model.isOpening ? "Opening" : "Open selected image") { Task { await model.openSelected() } }
-                .keyboardShortcut("o")
-                .disabled(model.isOpening || model.isApplying || model.isPlacing)
+            if Hosts.hasCaptureOne {
+                Button(model.isOpening ? "Opening" : "Open selected image") { Task { await model.openSelected() } }
+                    .keyboardShortcut("o")
+                    .disabled(model.isOpening || model.isApplying || model.isPlacing)
+            }
         }
         ToolbarItem(placement: .principal) {
             Text(model.image.map { "\($0.name)  \($0.width)×\($0.height)" } ?? "No image open")
                 .foregroundStyle(.secondary)
         }
         ToolbarItem(placement: .primaryAction) {
-            Button("Batch apply") { isShowingBatch = true }
-                .help("Apply one look to every image selected in Capture One")
-                .disabled(model.isApplying || model.isPlacing || model.isBatchRunning)
+            if Hosts.hasCaptureOne {
+                Button("Batch apply") { model.isShowingBatch = true }
+                    .help("Apply one look to every image selected in Capture One")
+                    .disabled(model.isApplying || model.isPlacing || model.isBatchRunning)
+            }
         }
         ToolbarItem(placement: .primaryAction) {
             Button(model.isApplying ? "Applying" : "Apply") { Task { await model.apply() } }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.preview == nil || model.isApplying || model.isPlacing)
+                .confirmationDialog("This file changed since Grain Bridge wrote it", isPresented: $model.isConfirmingReplace) {
+                    Button("Replace") { Task { await model.apply(confirmed: true) } }
+                } message: {
+                    Text("Apply replaces the file, including any change made to it outside the editor's metadata.")
+                }
         }
     }
 

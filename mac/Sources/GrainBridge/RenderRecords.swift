@@ -15,6 +15,13 @@ struct RenderRecord: Codable, Equatable {
     /// Raw or Capture One edit, and the raw's matched white balance. Nil in records made before 2026-11-28.
     var developedFrom: ImageSource? = nil
     var whiteBalance: WhiteBalance? = nil
+    /// Written into a handed TIFF's XMP (`HandedMetadata.renderTag`), so a re-edit finds this record even after the
+    /// host renames or rewrites the file. Nil for Capture One placements and records made before 2026-12-01.
+    var id: UUID? = nil
+    /// A handed TIFF's pixels as the host handed them over, before any film: re-edits render from it, never film on film.
+    var preFilm: String? = nil
+    /// The handed TIFF as Grain Bridge wrote it. Another revision means something changed it since.
+    var handedRevision: HandedTIFF.Revision? = nil
 }
 
 /// A JSON list in Application Support. Results are found by the path Capture One reports for them.
@@ -45,6 +52,22 @@ struct RenderRecords {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encoder.encode(all() + [record]).write(to: file, options: .atomic)
+    }
+
+    /// Pre-film copies of handed TIFFs, beside the records that point to them.
+    var preFilmFolder: URL { file.deletingLastPathComponent().appendingPathComponent("pre-film", isDirectory: true) }
+
+    func record(id: UUID) -> RenderRecord? {
+        all().last { $0.id == id }
+    }
+
+    /// Deletes pre-film copies that no result on disk needs any more (the host's file was deleted or renamed).
+    /// ponytail: reads every record and checks every output once a launch; fine into the thousands.
+    func prunePreFilm() {
+        let fm = FileManager.default
+        guard let copies = try? fm.contentsOfDirectory(at: preFilmFolder, includingPropertiesForKeys: nil) else { return }
+        let needed = Set(all().filter { fm.fileExists(atPath: $0.output) }.compactMap { $0.preFilm.map { URL(fileURLWithPath: $0).lastPathComponent } })
+        for copy in copies where !needed.contains(copy.lastPathComponent) { try? fm.removeItem(at: copy) }
     }
 
     /// The newest record for a result at `path`.

@@ -41,7 +41,9 @@ struct PreviewCanvas: View {
                 shownOriginal = model.original.map { Frame.exposed($0, ev: model.originalEV) }
             }
         } else {
-            Text("Select an image in Capture One, then choose Open selected image.")
+            Text(Hosts.emptyStateText(captureOne: Hosts.hasCaptureOne, lightroom: Hosts.hasLightroomClassic))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
                 .foregroundStyle(.secondary)
         }
     }

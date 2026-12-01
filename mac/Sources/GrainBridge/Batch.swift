@@ -9,9 +9,38 @@ struct BatchItem: Identifiable, Equatable {
         case waiting, working(String), done(String), failed(String), cancelled
     }
 
-    let variant: SelectedVariant
+    /// A variant selected in Capture One, or a TIFF a host handed over (several photos sent at once).
+    enum Origin: Equatable {
+        case captureOne(SelectedVariant)
+        case handed(URL, writable: Bool)
+    }
+
+    let origin: Origin
     var state = State.waiting
-    var id: String { variant.id }
+
+    var id: String {
+        switch origin {
+        case .captureOne(let variant): variant.id
+        case .handed(let file, _): file.path
+        }
+    }
+
+    var name: String {
+        switch origin {
+        case .captureOne(let variant): variant.name
+        case .handed(let file, _): file.deletingPathExtension().lastPathComponent
+        }
+    }
+
+    /// Disk space its result takes: 16-bit RGB for a Capture One result, the file's own size for a handed TIFF.
+    var resultBytes: Int64 {
+        switch origin {
+        case .captureOne(let variant): Int64(variant.pixels) * 6
+        case .handed(let file, _): Int64((try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.int64Value ?? 0)
+        }
+    }
+
+    var isHanded: Bool { if case .handed = origin { true } else { false } }
 }
 
 /// Per image: each image renders at its own measured exposure. Shared: all at the first image's.
@@ -22,26 +51,29 @@ enum ExposurePolicy: String, CaseIterable {
 extension BridgeModel {
     /// Bytes a batch needs: every result (16-bit RGB) plus the largest export and result in flight.
     nonisolated static func batchBytesNeeded(_ variants: [SelectedVariant]) -> Int64 {
-        let bytesPerPixel: Int64 = 6
-        let results = variants.reduce(Int64(0)) { $0 + Int64($1.pixels) * bytesPerPixel }
-        return results + 2 * Int64(variants.map(\.pixels).max() ?? 0) * bytesPerPixel
+        batchBytesNeeded(results: variants.map { BatchItem(origin: .captureOne($0)).resultBytes })
+    }
+
+    nonisolated static func batchBytesNeeded(results: [Int64]) -> Int64 {
+        results.reduce(0, +) + 2 * (results.max() ?? 0)
     }
 
     /// Reads the selection into a waiting batch, without starting it.
     func prepareBatch() async {
         errorMessage = nil
-        do { batch = try await CaptureOne.selectedVariants().map { BatchItem(variant: $0) } }
+        do { batch = try await CaptureOne.selectedVariants().map { BatchItem(origin: .captureOne($0)) } }
         catch { batch = []; errorMessage = error.localizedDescription }
     }
 
-    /// Applies `look` to the selected images (all, or only `ids`). Quick apply is this with a preset's look.
+    /// Applies `look` to the batch's images (all, or only `ids`). Quick apply is this with a preset's look on the
+    /// Capture One selection; several TIFFs handed over at once come as a ready batch.
     func runBatch(look batchLook: Look, policy: ExposurePolicy, only ids: Set<String>? = nil) async {
         guard !isBatchRunning, !isApplying, !isPlacing else { return }
         if ids == nil || batch.isEmpty { await prepareBatch() }
         let selectedIDs = batch.map(\.id)
         let todo = batch.indices.filter { ids?.contains(batch[$0].id) ?? true }
         guard !todo.isEmpty else { return }
-        if let shortfall = diskShortfall(for: todo.map { batch[$0].variant }) {
+        if let shortfall = diskShortfall(for: todo.map { batch[$0] }) {
             errorMessage = shortfall
             return
         }
@@ -54,13 +86,24 @@ extension BridgeModel {
             if isBatchCancelled { batch[index].state = .cancelled; continue }
             batch[index].state = .working("Opening")
             do {
-                try await CaptureOne.select([batch[index].id])
                 look = batchLook
                 let previousOpen = image?.workFolder
-                await openSelected()
-                // A Grain Bridge result opens as a re-edit (look restored, nothing exported), so it is skipped.
+                switch batch[index].origin {
+                case .captureOne:
+                    try await CaptureOne.select([batch[index].id])
+                    await openSelected()
+                case .handed(let file, let writable):
+                    await openHanded(file, writable: writable)
+                    // A re-edit restores its own look; the batch's look goes on instead.
+                    look = batchLook
+                    try await lockExposure()
+                }
+                // A Capture One result opens as a re-edit (look restored, nothing exported), so it is skipped.
                 guard let image, image.workFolder != previousOpen, errorMessage == nil else {
                     throw EngineError(message: errorMessage ?? status ?? "Could not open")
+                }
+                if image.handedTIFF?.changedSinceWritten == true {
+                    throw EngineError(message: "It changed since Grain Bridge wrote it. Open it on its own to replace it.")
                 }
                 if policy == .shared {
                     if let sharedEV { useLockedEV(sharedEV) } else { sharedEV = image.lockedEV[look.metering] }
@@ -76,7 +119,7 @@ extension BridgeModel {
             }
         }
         // Give the user back the selection they started with.
-        try? await CaptureOne.select(selectedIDs)
+        if !batch.contains(where: \.isHanded) { try? await CaptureOne.select(selectedIDs) }
         notifyBatchFinished()
     }
 
@@ -85,8 +128,8 @@ extension BridgeModel {
     }
 
     /// Nil when the destination volume has room, else the message to show.
-    private func diskShortfall(for variants: [SelectedVariant]) -> String? {
-        let needed = Self.batchBytesNeeded(variants)
+    private func diskShortfall(for items: [BatchItem]) -> String? {
+        let needed = Self.batchBytesNeeded(results: items.map(\.resultBytes))
         let volume = (image?.selection.capturesFolder ?? CaptureOne.stagingFolder).deletingLastPathComponent()
         guard let free = try? volume.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
             .volumeAvailableCapacityForImportantUsage, free < needed else { return nil }

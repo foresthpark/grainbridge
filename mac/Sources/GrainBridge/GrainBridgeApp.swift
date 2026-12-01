@@ -62,9 +62,10 @@ struct GrainBridgeApp: App {
         }
         Settings { SettingsView() }
         // Quick apply from the menu bar: a preset on the selection, without using the window.
-        MenuBarExtra("Grain Bridge", systemImage: "camera.filters") {
+        // Quick apply works on Capture One's selection, so it has no menu without Capture One.
+        MenuBarExtra("Grain Bridge", systemImage: "camera.filters", isInserted: .constant(Hosts.hasCaptureOne)) {
             if model.isBatchRunning {
-                Text(model.batch.first { if case .working = $0.state { true } else { false } }?.variant.name ?? "Applying")
+                Text(model.batch.first { if case .working = $0.state { true } else { false } }?.name ?? "Applying")
                 Button("Cancel remaining") { model.cancelBatch() }
             } else {
                 let usable = model.presets.filter { model.presetProblem($0) == nil }
@@ -81,8 +82,7 @@ struct GrainBridgeApp: App {
 private func showKeyboardMap() {
     let alert = NSAlert()
     alert.messageText = "Keyboard shortcuts"
-    alert.informativeText = """
-    ⌘O  Open the image selected in Capture One
+    alert.informativeText = (Hosts.hasCaptureOne ? "⌘O  Open the image selected in Capture One\n" : "") + """
     \\  Hold to see the original
     ↑ ↓  Move through the film stocks (click the list first)
     Return  Apply
