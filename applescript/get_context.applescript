@@ -1,7 +1,7 @@
 -- Read-only: report Capture One's version, document, and selected variants.
 -- Result is plain "key: value" lines for the app to parse.
 -- Usage: osascript get_context.applescript [path]. With a path, the image at that path (its first variant) is
--- reported as the only selected one, without changing the selection (Edit With, EditWith.swift).
+-- reported without changing the selection for Edit With. A second argument selects the image for Open With.
 on run argv
 tell application "Capture One"
 	set report to "app_version: " & (app version) & linefeed
@@ -17,8 +17,25 @@ tell application "Capture One"
 	try
 		set report to report & "captures_folder: " & (POSIX path of (captures of doc as alias)) & linefeed
 	end try
-	if (count of argv) > 0 then
-		set selectedVariants to {first variant of my imageAt(doc, item 1 of argv)}
+	if (count of argv) > 1 then
+		-- Apply may have restored its earlier selection while Open With was waiting.
+		set targetPath to item 1 of argv
+		set selectedVariants to selected variants
+		set needsSelection to true
+		if (count of selectedVariants) is 1 then
+			set needsSelection to (path of parent image of (item 1 of selectedVariants) as text) is not targetPath
+		end if
+		if needsSelection then
+			set targetImage to my imageAt(doc, targetPath, true)
+			set currentVariants to selected variants
+			if (count of currentVariants) > 0 then deselect doc variants currentVariants
+			select doc variant (first variant of targetImage)
+			set selectedVariants to selected variants
+			if (count of selectedVariants) is not 1 then error "Could not select " & targetPath
+			if (path of parent image of (item 1 of selectedVariants) as text) is not targetPath then error "Could not select " & targetPath
+		end if
+	else if (count of argv) > 0 then
+		set selectedVariants to {first variant of my imageAt(doc, item 1 of argv, false)}
 	else
 		set selectedVariants to selected variants
 	end if
@@ -44,12 +61,13 @@ end run
 
 -- The image at a path: in the current collection, else in a catalog's All Images. A document's own `images`
 -- are only the current collection's (checked 2026-11-29).
-on imageAt(doc, targetPath)
+on imageAt(doc, targetPath, switchCollection)
 	tell application "Capture One"
 		set found to (images of doc whose path is targetPath)
 		if (count of found) is 0 then
 			try
 				set found to (images of collection "All Images" of doc whose path is targetPath)
+				if switchCollection and (count of found) > 0 then set current collection of doc to collection "All Images" of doc
 			end try
 		end if
 		if (count of found) is 0 then error "Capture One has no image at " & targetPath

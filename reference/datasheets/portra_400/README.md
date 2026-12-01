@@ -14,7 +14,7 @@ Independent reference for `reference/datasheets/test_portra_400.py` (plan: `tmp/
 - `characteristic.csv`: log exposure (lux-s) and Status M density R, G, B, every 0.05 from −3.40 to 0.55, interpolated linearly between the curves' path vertices (38 to 40 per curve).
 - `extraction.json`: axis fits, plotted ranges, the raster check and the line width in data units.
 - `overlay.png`: the printed chart with both readings drawn on it.
-- Made by `../extract_e4050.py` (needs the PDF and pymupdf; see its docstring).
+- Made by `../extract_kodak.py portra_400` (needs the PDF and pymupdf; see its docstring).
 
 ## Two readings and their uncertainty
 

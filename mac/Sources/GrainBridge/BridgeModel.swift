@@ -142,8 +142,23 @@ final class BridgeModel {
         var errorDescription: String? { "The raw could not be read: \(message)" }
     }
 
+    private var pendingFileRequest: UUID?
+
+    func openHandedFile(_ file: URL) async {
+        let request = UUID()
+        pendingFileRequest = request
+        let editWith = isEditWithHandover(file)
+        while isOpening || isApplying || isPlacing || isBatchRunning {
+            if isPlacing, let placing { await placing.value }
+            else { try? await Task.sleep(for: .milliseconds(100)) }
+            guard pendingFileRequest == request, !Task.isCancelled else { return }
+        }
+        pendingFileRequest = nil
+        await openSelected(handedFile: file, editWith: editWith ? file : nil)
+    }
+
     /// Opens the image selected in Capture One from `source` (the Settings default when nil) and shows it.
-    func openSelected(source requested: ImageSource? = nil, editWith editWithFile: URL? = nil) async {
+    func openSelected(source requested: ImageSource? = nil, handedFile: URL? = nil, editWith editWithFile: URL? = nil) async {
         guard !isOpening, !isApplying, !isPlacing else { return }
         isOpening = true
         errorMessage = nil
@@ -151,9 +166,18 @@ final class BridgeModel {
         let openStarted = ContinuousClock.now
         do {
             status = "Reading the selection in Capture One"
-            var selection = try await CaptureOne.selection()
+            if let handedFile, editWithFile == nil, let record = records.record(forOutput: handedFile) {
+                restore(record)
+                return
+            }
+            var selection: Selection
+            if let handedFile, editWithFile == nil {
+                selection = try await CaptureOne.selection(selecting: handedFile)
+            } else {
+                selection = try await CaptureOne.selection()
+            }
             if let editWithFile { selection = try await editWithSource(selection, file: editWithFile) }
-            else if let record = records.record(forOutput: selection.imagePath) {
+            else if handedFile == nil, let record = records.record(forOutput: selection.imagePath) {
                 restore(record)
                 return
             }

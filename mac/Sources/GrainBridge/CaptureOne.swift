@@ -41,6 +41,11 @@ enum CaptureOne {
         try parseSelection(try await runScript("get_context"))
     }
 
+    /// Keep the selected variant if it matches Open With, otherwise select the handed-over image.
+    static func selection(selecting path: URL) async throws -> Selection {
+        try parseSelection(try await runScript("get_context", [path.path, "select"]))
+    }
+
     /// The image at `path` (its first variant) described as if it were the selection; the selection is not changed.
     static func selection(ofImageAt path: URL) async throws -> Selection {
         try parseSelection(try await runScript("get_context", [path.path]))

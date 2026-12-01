@@ -20,15 +20,15 @@ struct GrainBridgeApp: App {
                 // with the default source from Settings. Edit With hands over a TIFF it just made, which Apply
                 // then writes into (EditWith.swift).
                 .onOpenURL { url in
-                    if url.isFileURL, model.isEditWithHandover(url) {
+                    if url.isFileURL {
                         NSApp.activate()
                         Task {
                             await model.start()
-                            await model.openSelected(editWith: url)
+                            await model.openHandedFile(url)
                         }
                         return
                     }
-                    switch url.isFileURL ? "open-selected" : url.host {
+                    switch url.host {
                     case "open-selected":
                         NSApp.activate()
                         let source = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?

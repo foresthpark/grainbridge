@@ -38,6 +38,25 @@ final class EditWithTests: XCTestCase {
         XCTAssertFalse(model.isEditWithHandover(ours), "a result of ours reopens for re-edit")
     }
 
+    func testOpenWithDuringApplyWaitsForPlacementAndUsesHandedFile() async throws {
+        let records = RenderRecords(file: directory.appendingPathComponent("records.json"))
+        let model = BridgeModel(records: records)
+        let second = try file("second.tif")
+        try records.add(RenderRecord(output: second.path, source: "/photos/second.cr3", sourceVariant: "second",
+                                     look: Look(film: BridgeModel.defaultFilm), lockedEV: 0, cropFraction: 1,
+                                     engine: RenderRecords.currentEngine, created: Date()))
+        model.isApplying = true
+        let opening = Task { await model.openHandedFile(second) }
+        await Task.yield()
+        model.isPlacing = true
+        model.isApplying = false
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNil(model.status)
+        model.isPlacing = false
+        await opening.value
+        XCTAssertTrue(model.status?.contains("second.cr3") == true)
+    }
+
     func testFindsTheRawBesideTheTIFF() throws {
         let tiff = try file("Canon-eos-r-raw-00004.tif")
         XCTAssertNil(BridgeModel.sourceRaw(beside: tiff))
