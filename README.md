@@ -5,15 +5,15 @@
 <h1 align="center">Grain Bridge</h1>
 
 <p align="center">
-  Browse real film stocks on your own photo, compare them side by side, and send the one you choose back to Capture One.<br>
+  Browse real film stocks on your own photo, compare them side by side, and send the one you choose back to Capture One or Lightroom Classic.<br>
   Film modeling powered by <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a>.
 </p>
 
 ---
 
-Grain Bridge is a companion app for Capture One on macOS. Select an image in Capture One, open it in Grain Bridge, and every film stock renders on your photo: thumbnails of all of them in a list, a full preview of the one you pick, and side-by-side views to compare. When you have chosen, Apply renders the full-resolution image and places it next to the original in your Capture One session or catalog.
+Grain Bridge is a companion app for Capture One and Lightroom Classic on macOS. Send a photo to it with Capture One's **Edit With** or Lightroom Classic's **Edit In**, and every film stock renders on your photo: thumbnails of all of them in a list, a full preview of the one you pick, and side-by-side views to compare. When you have chosen, Apply renders the full-resolution image and writes it back into the file your editor made, which shows the film without an import. Capture One users can also develop straight from the raw through the Scripts menu.
 
-The film simulation is [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato, a spectral model of colour negative, slide and print film, run on the GPU by [Negs](https://github.com/noahhaasis/negs). Grain Bridge does not change the model. It wraps it, drives Capture One, and checks its output against the reference implementation.
+The film simulation is [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato, a spectral model of colour negative, slide and print film, run on the GPU by [Negs](https://github.com/noahhaasis/negs). Grain Bridge does not change the model. It wraps it, works with your editor, and checks its output against the reference implementation.
 
 It is built around three goals:
 
@@ -28,6 +28,7 @@ It is built around three goals:
 - [Requirements](#requirements)
 - [Install and build](#install-and-build)
 - [Set up Capture One](#set-up-capture-one)
+- [Set up Lightroom Classic](#set-up-lightroom-classic)
 - [Using Grain Bridge](#using-grain-bridge)
 - [Raw file or Capture One edit](#raw-file-or-capture-one-edit)
 - [Film stocks](#film-stocks)
@@ -49,12 +50,15 @@ It is built around three goals:
 - **Darkroom controls.** Film format (135, 645 or 6x6, 6x7), print paper, B&W development time, metering (subject, balanced, highlights), exposure and grain. Exposure is measured once per image and locked, so every stock and every Apply uses the same exposure.
 - **Open from the raw.** By default the film develops from your raw file in floating point, with its full highlight range. Capture One's white balance is matched automatically, and your Capture One crop goes onto the result.
 - **Or from your Capture One edit.** Every edit you made in Capture One, exported as a 16-bit TIFF, for images where local adjustments should go into the film.
-- **Apply to Capture One.** A full-resolution 16-bit ProPhoto TIFF lands next to the original as `<raw>_sf_<film>.tif`. Nothing is overwritten.
+- **Edit With and Edit In.** Capture One and Lightroom Classic hand over a TIFF with all your adjustments. The film develops from those pixels, and Apply writes the result into that TIFF, in its own colour space and bit depth, with its keywords, rating, copyright and resolution. Both editors show the change without an import, and a second Apply replaces the first look rather than stacking on it.
+- **Apply to Capture One.** From the Scripts menu or Open With, a full-resolution 16-bit ProPhoto TIFF lands next to the original as `<raw>_sf_<film>.tif`. Nothing is overwritten.
 - **Re-edit.** Open a result again and its film and settings are restored.
 - **Presets, quick apply and batch.** Save looks as presets, apply one from Capture One's Scripts menu or the menu bar without opening the window, or apply a look to many selected images at once.
 - **Runs locally.** No image or metadata leaves your Mac. The one network request is an optional update check.
 
 ## How it works
+
+Edit With (Capture One) and Edit In (Lightroom Classic) need nothing from the editor beyond the TIFF it makes: Grain Bridge copies it, develops the film from the copy, and swaps the result into the editor's file in one rename. The Scripts menu route works with Capture One directly:
 
 ```
 Capture One                     Grain Bridge                          Negs helper (GPU)
@@ -76,14 +80,14 @@ result next to the original     sets the crop, imports or lists it
 ## Requirements
 
 - A Mac with Apple Silicon, macOS 14 or later.
-- Capture One Pro for Mac, with AppleScript support. Tested with Capture One 16.9.
+- Capture One Pro for Mac (tested with 16.9), or Adobe Lightroom Classic (tested with 15.2). The Scripts menu, Open With, presets in Capture One, quick apply and batch need Capture One Pro's AppleScript support.
 - To build from source: Xcode command line tools (Swift), [Rust](https://rustup.rs) (`cargo`), [uv](https://docs.astral.sh/uv/) and [just](https://github.com/casey/just).
 
 ## Install and build
 
 ### Install
 
-Download `Grain-Bridge-<version>.pkg` and open it. The installer puts Grain Bridge in Applications and adds its entries to Capture One's Scripts menu, then lists the two steps only you can do (below, steps 2 and 3).
+Download `Grain-Bridge-<version>.pkg` and open it. The installer puts Grain Bridge in Applications, adds its entries to Capture One's Scripts menu when Capture One is installed, and adds a Grain Bridge Edit In preset when Lightroom Classic has been run. Its last page lists the steps only you can do.
 
 ### Build from source
 
@@ -228,7 +232,7 @@ A separate check, `just datasheets`, compares Kodak Portra 400's profile with Ko
 - **Everything runs locally.** No image, metadata or telemetry leaves your Mac.
 - **The only network request** is the update check, if you allow it or ask for it: one anonymous request to GitHub for this project's releases. Nothing about you, your images or your use of the app is sent.
 - **Your raw files are only read.** Grain Bridge never writes, moves or deletes them.
-- **Results never overwrite anything.** Each gets a new name.
+- **Results never overwrite your files.** Each gets a new name. The one exception is the TIFF Capture One's Edit With or Lightroom Classic's Edit In has just made for Grain Bridge, which your editor expects back. A TIFF older than two minutes opens for viewing only, so an existing master is never changed. If your editor changes the file while Grain Bridge has it open, Apply stops and asks you to send it again.
 - **Temporary files** (exports, previews, loupe crops) live in Grain Bridge's own folders and are deleted when an image closes or the app quits.
 
 | What                                     | Where                                                        |
@@ -244,6 +248,9 @@ A separate check, `just datasheets`, compares Kodak Portra 400's profile with Ko
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Grain Bridge entries are not in Capture One's Scripts menu | Open Grain Bridge once, then restart Capture One.                                                                                                                                                     |
 | Grain Bridge is not under right-click Open With                | Allow it in **Capture One > Settings > Plugins > Open With Menu**.                                                                                                                                          |
+| Grain Bridge is not under Lightroom Classic's Edit In           | Restart Lightroom Classic. If it is still missing, add it by hand (see Set up Lightroom Classic).                                                                                                          |
+| "… has no ProPhoto RGB, Adobe RGB or sRGB profile" or "must be RGB, 8 or 16 bits" | Set the editor's hand-over to TIFF, RGB, 16 bits, ProPhoto (Capture One: in the Edit With dialog, ICC Profile **Show All > ProPhoto**).                                                       |
+| "… opens for viewing only"                                     | The TIFF was not just made for this edit. Send the photo again with Edit With or Edit In.                                                                                                                  |
 | "Not allowed to control Capture One"                           | Allow Grain Bridge in System Settings > Privacy & Security > Automation. If it is not listed, run `tccutil reset AppleEvents studio.doubletree.grainbridge` and open an image again to get the prompt back. |
 | Opening from a catalog fails at the export                     | Set an output location in Capture One's Process tab.                                                                                                                                                        |
 | The white balance note says it fell back to as shot            | The note gives the reason. Open the image from its Capture One edit if the colour matters for that image.                                                                                                   |
@@ -252,7 +259,7 @@ A separate check, `just datasheets`, compares Kodak Portra 400's profile with Ko
 ## Uninstall
 
 1. Quit Grain Bridge and delete it from Applications. If you used the installer, also run `sudo pkgutil --forget studio.doubletree.grainbridge.pkg` to remove its install record.
-2. Remove the Scripts menu entries: the Grain Bridge files and the **Grain Bridge presets** folder in `~/Library/Scripts/Capture One Scripts/`.
+2. Remove the Scripts menu entries: the Grain Bridge files and the **Grain Bridge presets** folder in `~/Library/Scripts/Capture One Scripts/`. For Lightroom Classic, delete `Grain Bridge.lrtemplate` in `~/Library/Application Support/Adobe/Lightroom/External Editor Presets/`.
 3. Delete its data, if you no longer want your presets and re-edit records:
    ```sh
    rm -rf ~/Library/Application\ Support/Grain\ Bridge ~/Library/Caches/studio.doubletree.grainbridge
@@ -260,7 +267,7 @@ A separate check, `just datasheets`, compares Kodak Portra 400's profile with Ko
    ```
 4. `~/Pictures/Grain Bridge/` holds only results waiting for a catalog import. Check it is empty before deleting it.
 
-Results you applied stay in your Capture One sessions and catalogs.
+Results you applied stay in your Capture One sessions and catalogs and your Lightroom Classic catalog.
 
 ## Development
 
@@ -303,8 +310,10 @@ The accuracy suite and some app tests need test raws in `test_raws/` (not in the
 
 ## Known limitations
 
-- macOS on Apple Silicon only. Windows and Lightroom are out of scope for now. There is no standalone mode: to use spektrafilm without Capture One, use [Negs](https://github.com/noahhaasis/negs).
+- macOS on Apple Silicon only. Windows and Lightroom (the cloud version) are out of scope for now. There is no standalone mode: to use spektrafilm without Capture One or Lightroom Classic, use [Negs](https://github.com/noahhaasis/negs).
 - Capture One Pro is needed for AppleScript.
+- Edit With and Edit In develop from your editor's 16-bit TIFF, so highlights above white are clipped there, as on the Capture One edit route.
+- A TIFF stored rotated (with an orientation tag) is refused. Both editors' Edit With and Edit In copies are upright.
 - The raw route works only for cameras the helper's raw decoders know. Other raws open from their Capture One edit, without the raw's extra highlight range.
 - Highlights above white are clipped on the Capture One edit route. Use the raw route to keep them.
 - On the raw route, Capture One's local adjustments, curves, grading, noise reduction and lens corrections do not reach the film. No lens correction is applied on that route.
