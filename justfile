@@ -63,6 +63,10 @@ accuracy-engine-diff old_helper old_data new_helper new_data:
     uv run --project reference python reference/accuracy/engine_diff.py {{old_helper}} {{old_data}} {{new_helper}} {{new_data}}
     GRAINBRIDGE_HELPER={{new_helper}} GRAINBRIDGE_DATA={{new_data}} uv run --project reference pytest reference/accuracy -q --gate
 
+# Film character controls against upstream, and that each changes the render (Canon only; IMPLEMENTATION Step 26).
+accuracy-controls *args:
+    uv run --project reference pytest reference/accuracy/test_controls.py -q -s -k Canon {{args}}
+
 # The original 24 parity cases (2026-11-26).
 test-parity *args:
     uv run --project reference pytest reference/accuracy/test_engine.py -q {{args}}

@@ -48,7 +48,7 @@ struct StockList: View {
     private func row(_ film: Stock) -> some View {
         HStack(spacing: 8) {
             SwiftUI.Group {
-                if let thumbnail = model.thumbnails[film.id] {
+                if let thumbnail = model.blendedThumbnails[film.id] ?? model.thumbnails[film.id] {
                     Image(decorative: thumbnail, scale: 1).resizable().aspectRatio(contentMode: .fill)
                 } else {
                     Color.secondary.opacity(0.15)

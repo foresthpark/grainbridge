@@ -217,6 +217,18 @@ final class BridgeModelTests: XCTestCase {
     }
 
     /// A result opened again restores the look it was made with and names its source.
+    /// A preset is a complete look: one saved before film character puts the character back to defaults.
+    func testPresetReplacesCharacter() async throws {
+        let model = BridgeModel(defaults: defaults, presets: PresetStore(folder: directory.appendingPathComponent("presets")))
+        await model.start()
+        defer { model.stop() }
+        model.look.character = FilmCharacter(halation: 2)
+        let json = #"{"schema":1,"film":"kodak_portra_400","paper":"kodak_portra_endura","formatLongEdgeMM":36,"exposureEV":0,"grainActive":true,"metering":"subject"}"#
+        let old = try JSONDecoder().decode(Look.self, from: Data(json.utf8))
+        model.applyPreset(Preset(name: "Old", look: old))
+        XCTAssertNil(model.look.character)
+    }
+
     func testRecordsRestoreTheLookOfAResult() async throws {
         let records = RenderRecords(file: directory.appendingPathComponent("renders.json"))
         let model = BridgeModel(defaults: defaults, records: records)

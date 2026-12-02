@@ -138,8 +138,221 @@ final class ReeditTests: XCTestCase {
     }
 
     /// 600×400, 16-bit ProPhoto, a colour gradient: what Edit In hands over, small.
-    private func writeProPhotoTIFF(to url: URL) throws {
-        let width = 600, height = 400
+    /// Opens a fresh handed TIFF with `look` and applies it, returning the target and a copy of it as handed over.
+    private func applyHanded(_ model: BridgeModel, look: Look, name: String) async throws -> (target: URL, original: URL) {
+        let target = directory.appendingPathComponent("\(name)-Edit.tif")
+        try writeProPhotoTIFF(to: target)
+        let original = directory.appendingPathComponent("\(name)-original.tif")
+        try FileManager.default.copyItem(at: target, to: original)
+        model.look = look
+        await model.openHandedFile(target)
+        XCTAssertNil(model.errorMessage)
+        await model.apply()
+        XCTAssertNil(model.errorMessage)
+        return (target, original)
+    }
+
+    private func startedModel() async -> BridgeModel {
+        let model = BridgeModel(defaults: defaults, records: RenderRecords(file: directory.appendingPathComponent("records/renders.json")))
+        model.isCaptureOneRunning = { false }
+        await model.start()
+        return model
+    }
+
+    /// Full strength is today's Apply: no blend runs.
+    func testFullStrengthSkipsTheBlend() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.strength = 1
+        _ = try await applyHanded(model, look: look, name: "full")
+        XCTAssertNil(model.timings["Apply strength blend"])
+    }
+
+    /// Strength 0 without grain gives back the photo as handed over.
+    func testZeroStrengthWithoutGrainIsTheOriginal() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.grainActive = false
+        look.strength = 0
+        let (target, original) = try await applyHanded(model, look: look, name: "zero")
+        XCTAssertNotNil(model.timings["Apply strength blend"])
+        XCTAssertLessThan(try meanDifference(target, original), 1.0 / 255)
+    }
+
+    /// Without grain there is nothing to keep, so no grain-free render runs.
+    func testGrainOffNeedsOneRender() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.grainActive = false
+        look.strength = 0.5
+        _ = try await applyHanded(model, look: look, name: "nograin")
+        XCTAssertNotNil(model.timings["Apply strength blend"])
+        XCTAssertNil(model.timings["Apply grain-free render"])
+    }
+
+    /// With grain on, a grain-free render carries the mix and the result is still a readable handed TIFF.
+    func testHalfStrengthWithGrainKeepsAReadableTIFF() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.strength = 0.5
+        let (target, original) = try await applyHanded(model, look: look, name: "half")
+        XCTAssertNotNil(model.timings["Apply grain-free render"])
+        XCTAssertNoThrow(try HandedTIFF.open(target))
+        XCTAssertGreaterThan(try meanDifference(target, original), 1.0 / 255, "the film is in it")
+    }
+
+    private func openedHanded(_ model: BridgeModel, look: Look, width: Int = 600, height: Int = 400) async throws {
+        let target = directory.appendingPathComponent("preview-\(UUID().uuidString)-Edit.tif")
+        try writeProPhotoTIFF(to: target, width: width, height: height)
+        model.look = look
+        await model.openHandedFile(target)
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testDisplayedPreviewIsPreviewAtFullStrength() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        try await openedHanded(model, look: Look(film: BridgeModel.defaultFilm))
+        XCTAssertNotNil(model.preview)
+        XCTAssertTrue(model.displayedPreview === model.preview)
+    }
+
+    /// Moving strength alone blends what is on screen; letting go renders one grain-free preview, once.
+    func testStrengthRendersOnlyTheGrainFreePreview() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        try await openedHanded(model, look: Look(film: BridgeModel.defaultFilm))
+        model.timings["Preview settled"] = nil
+        model.look.strength = 0.5
+        await model.lookChanged(isDragging: true)
+        XCTAssertNil(model.previewWithoutGrain, "nothing renders while dragging strength")
+        await model.lookChanged()
+        XCTAssertNil(model.timings["Preview settled"], "the film preview did not change")
+        XCTAssertNotNil(model.previewWithoutGrain)
+        XCTAssertFalse(model.displayedPreview === model.preview)
+        model.timings["Preview without grain"] = nil
+        await model.lookChanged()
+        XCTAssertNil(model.timings["Preview without grain"], "rendered once")
+    }
+
+    func testNoGrainFreePreviewWithGrainOff() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.grainActive = false
+        look.strength = 0.5
+        try await openedHanded(model, look: look)
+        await model.lookChanged()
+        XCTAssertNil(model.previewWithoutGrain)
+        XCTAssertFalse(model.displayedPreview === model.preview, "still a plain blend")
+    }
+
+    /// Review fix 1: a look changed while a preview renders is not marked as the one on screen.
+    func testSettledPreviewIsTheLookThatRendered() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        try await openedHanded(model, look: Look(film: BridgeModel.defaultFilm))
+        model.look.exposureEV = 0.5
+        let change = Task { await model.lookChanged() }
+        for _ in 0..<5 { await Task.yield() }
+        model.look.exposureEV = 1.0
+        await change.value
+        XCTAssertNotEqual(model.settledPreviewLook?.exposureEV, 1.0, "the 1.0 look never rendered")
+        await model.lookChanged()
+        XCTAssertEqual(model.settledPreviewLook?.exposureEV, 1.0, "so the next change renders it")
+    }
+
+    /// Review fix 2: Apply blends at the strength it started with, whatever the slider does meanwhile.
+    func testApplyUsesTheStrengthItStartedWith() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.grainActive = false
+        look.strength = 0.5
+        let target = directory.appendingPathComponent("drift-Edit.tif")
+        try writeProPhotoTIFF(to: target)
+        model.look = look
+        await model.openHandedFile(target)
+        let apply = Task { await model.apply() }
+        for _ in 0..<5 { await Task.yield() }
+        model.look.strength = 1
+        await apply.value
+        XCTAssertNil(model.errorMessage)
+        XCTAssertNotNil(model.timings["Apply strength blend"])
+    }
+
+    /// Review fix 5: the blended preview is made once per change, not on every read.
+    func testDisplayedPreviewIsCached() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.strength = 0.5
+        try await openedHanded(model, look: look)
+        XCTAssertTrue(model.displayedPreview === model.displayedPreview)
+    }
+
+    /// Review fix 6: opening with a saved strength shows the exact blend straight away; so does a zoom change.
+    func testOpenAndZoomRenderTheGrainFreePreview() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        var look = Look(film: BridgeModel.defaultFilm)
+        look.strength = 0.5
+        try await openedHanded(model, look: look)
+        XCTAssertNotNil(model.previewWithoutGrain)
+        await model.setZoom(2)
+        XCTAssertEqual(model.previewWithoutGrain?.width, model.preview?.width)
+    }
+
+    /// Thumbnails follow strength when it settles, blended once into a cache the stock list reads.
+    func testBlendedThumbnailsFollowStrengthOnRelease() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        try await openedHanded(model, look: Look(film: BridgeModel.defaultFilm))
+        XCTAssertTrue(model.blendedThumbnails.isEmpty)
+        model.look.strength = 0.5
+        await model.lookChanged(isDragging: true)
+        XCTAssertTrue(model.blendedThumbnails.isEmpty, "not while dragging")
+        await model.lookChanged()
+        XCTAssertEqual(Set(model.blendedThumbnails.keys), Set(model.thumbnails.keys))
+        let film = BridgeModel.defaultFilm
+        XCTAssertTrue(model.blendedThumbnails[film] === model.blendedThumbnails[film], "stored, not recomputed")
+        model.look.strength = nil
+        await model.lookChanged()
+        XCTAssertTrue(model.blendedThumbnails.isEmpty)
+    }
+
+    /// While strength drags, the quick blend runs at drag size; letting go shows the full-size result.
+    func testStrengthDragBlendsAtDragSize() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        try await openedHanded(model, look: Look(film: BridgeModel.defaultFilm), width: 3000, height: 2000)
+        let full = try XCTUnwrap(model.preview)
+        XCTAssertGreaterThan(full.width, Int(BridgeModel.dragLongEdge))
+        model.look.strength = 0.5
+        await model.lookChanged(isDragging: true)
+        let dragged = try XCTUnwrap(model.displayedPreview)
+        XCTAssertLessThanOrEqual(max(dragged.width, dragged.height), Int(BridgeModel.dragLongEdge))
+        await model.lookChanged()
+        XCTAssertEqual(model.displayedPreview?.width, full.width)
+    }
+
+    /// Strength applies only to a TIFF a host handed over.
+    func testStrengthOnlyForHandedTIFFs() async throws {
+        let model = await startedModel()
+        defer { model.stop() }
+        model.look.strength = 0.5
+        XCTAssertEqual(model.effectiveStrength, 1, "no image")
+        let target = directory.appendingPathComponent("handed-Edit.tif")
+        try writeProPhotoTIFF(to: target)
+        await model.openHandedFile(target)
+        XCTAssertEqual(model.effectiveStrength, 0.5)
+    }
+
+    private func writeProPhotoTIFF(to url: URL, width: Int = 600, height: Int = 400) throws {
         let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.rommrgb))
         let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 16, bytesPerRow: 0,
                                               space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue

@@ -66,6 +66,16 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 - [ ] Select three images, then **Batch apply**. Try each exposure option. Cancel one batch part way. Retry failed works.
 - [ ] Hide Grain Bridge during a batch. A notification arrives when it finishes.
 
+## Film character and strength
+
+- [ ] Open the Film character section. Each slider changes the preview; a thumbnail redraw follows a print colour change. Double-clicking a name resets that row; **Reset film character** resets all.
+- [ ] On Ilford FP4 Plus choose **Filter > Red**: skies darken, overall brightness holds. Switch to Portra 400: Filter is hidden. Back to FP4: Red is still set.
+- [ ] On HP5 Plus and Kodachrome, the Print rows are hidden.
+- [ ] Apply a preset saved with 0.2.0: Film character goes back to defaults.
+- [ ] Lightroom **Edit In** on three photos: set Strength 60% and Halation 1.5×, apply to all. Grain looks as strong as at 100%.
+- [ ] Capture One **Edit With**: drag Strength. The preview follows instantly and sharpens when you let go. Thumbnails follow it. The loupe badge says full strength.
+- [ ] Open a raw from the Scripts menu with a preset that has strength: no Strength slider; a note says it applies only to Edit With and Edit In.
+
 ## Help and About
 
 - [ ] **Help > Copy diagnostics**, then paste. It lists versions, Mac model, session or catalog, how the image was opened, the camera and timings, with no file names or paths (also not in the last error).

@@ -15,6 +15,72 @@ enum Metering: String, Codable, CaseIterable {
     }
 }
 
+/// Upstream's own controls beyond film, paper and exposure (IMPLEMENTATION Step 26). nil is the physical default,
+/// so a look without them renders exactly as before. Multipliers are relative to each stock's own physics.
+struct FilmCharacter: Codable, Equatable {
+    static let multiplierRange = 0.0...2.0
+    static let grainAmountRange = 0.5...2.0
+    static let printShiftRange = -20.0...20.0
+    static let diffusionRange = 0.0...1.0
+
+    var halation: Double?
+    var glow: Double?
+    var colourSeparation: Double?
+    var grainAmount: Double?
+    var diffusion: Double?
+    /// A catalog filter key. Only B&W films use it; it stays set, unsent, on colour films.
+    var cameraFilter: String?
+    /// Enlarger filtration in Kodak CC units. Only colour films on a paper use it.
+    var printYShift: Double?
+    var printMShift: Double?
+
+    func validate() throws {
+        let checks: [(String, Double?, ClosedRange<Double>)] = [
+            ("Halation", halation, Self.multiplierRange), ("Glow", glow, Self.multiplierRange),
+            ("Colour separation", colourSeparation, Self.multiplierRange), ("Grain amount", grainAmount, Self.grainAmountRange),
+            ("Diffusion", diffusion, Self.diffusionRange), ("Print colour Y", printYShift, Self.printShiftRange),
+            ("Print colour M", printMShift, Self.printShiftRange),
+        ]
+        for (name, value, range) in checks {
+            if let value, !range.contains(value) { throw EngineError(message: "\(name) out of range: \(value)") }
+        }
+    }
+
+    /// Fields for `film` on `paper` (nil for slides). Hidden controls are not sent.
+    func overrides(film: Stock, hasPaper: Bool) -> [String: JSONValue] {
+        var fields: [String: JSONValue] = [:]
+        if let halation { fields["film_render.halation.halation_amount"] = .number(halation) }
+        if let glow { fields["film_render.halation.scatter_amount"] = .number(glow) }
+        if let colourSeparation { fields["film_render.dir_couplers.amount"] = .number(colourSeparation) }
+        if let grainAmount, let rms = film.rmsGranularity {
+            fields["film_render.grain.rms_granularity"] = .array(rms.map { .number($0 * grainAmount) })
+        }
+        if let diffusion, diffusion > 0 {
+            fields["camera.diffusion_filter.active"] = .bool(true)
+            fields["camera.diffusion_filter.strength"] = .number(diffusion)
+        }
+        if let cameraFilter, film.isBW { fields["camera.color_filter"] = .string(cameraFilter) }
+        if hasPaper, !film.isBW {
+            if let printYShift { fields["enlarger.y_filter_shift"] = .number(printYShift) }
+            if let printMShift { fields["enlarger.m_filter_shift"] = .number(printMShift) }
+        }
+        return fields
+    }
+
+    /// The fields a 120 px thumbnail can show: colour, not grain, glow or diffusion. nil when none is set.
+    var thumbnailVisible: FilmCharacter? {
+        let visible = FilmCharacter(colourSeparation: colourSeparation, cameraFilter: cameraFilter,
+                                    printYShift: printYShift, printMShift: printMShift)
+        return visible == FilmCharacter() ? nil : visible
+    }
+
+    /// Stops the camera filter costs on `film`, added to the exposure the way a photographer opens up.
+    func filterStops(on film: Stock) -> Double {
+        guard film.isBW, let cameraFilter else { return 0 }
+        return film.colorFilterStops[cameraFilter] ?? 0
+    }
+}
+
 /// The user's choice of film, paper and settings. Only these fields reach the engine.
 struct Look: Codable, Equatable {
     static let schema = 1
@@ -34,6 +100,12 @@ struct Look: Codable, Equatable {
     /// Only B&W stocks have a choice. Optional, so looks saved before these existed still decode.
     var filmDevelopmentMinutes: Double?
     var printDevelopmentMinutes: Double?
+    /// Optional, so looks saved before 0.3.0 still decode.
+    var character: FilmCharacter?
+    /// 0…1 blend of the film over the original; nil is 1. Grain Bridge blends, the helper never sees it,
+    /// and only for TIFFs a host handed over (IMPLEMENTATION Step 27).
+    var strength: Double?
+    static let strengthRange = 0.0...1.0
 
     /// A cleaned copy: a missing paper, or one of the wrong kind (colour for B&W or the reverse), becomes the
     /// film's default paper; slides lose theirs.
@@ -57,6 +129,12 @@ struct Look: Codable, Equatable {
         guard Look.exposureRangeEV.contains(exposureEV) else {
             throw EngineError(message: "Exposure out of range: \(exposureEV)")
         }
+        try character?.validate()
+        if let strength, !Look.strengthRange.contains(strength) { throw EngineError(message: "Strength out of range: \(strength)") }
+        if let filter = character?.cameraFilter, !catalog.colorFilters.contains(where: { $0.id == filter }) {
+            look.character?.cameraFilter = nil
+        }
+        if look.character == FilmCharacter() { look.character = nil }
         return look
     }
 
@@ -68,16 +146,26 @@ struct Look: Codable, Equatable {
     /// Fields set on top of the helper's defaults. Exposure model (HANDOFF Decision log, Step 3):
     /// auto exposure off and print compensation off, so camera EV is a brightness control and the
     /// locked EV reproduces upstream's auto exposure.
-    func overrides(lockedEV: Double, cropFraction: Double, outputSpace: String) -> [String: JSONValue] {
+    /// `film` is the look's film stock; nil leaves out the film character (the unrendered original).
+    func overrides(lockedEV: Double, cropFraction: Double, outputSpace: String, film: Stock?) -> [String: JSONValue] {
         var fields = Look.parityOverrides(isSlide: paper == nil)
+        let filterStops = film.flatMap { film in character?.filterStops(on: film) } ?? 0
         fields["io.output_color_space"] = .string(outputSpace)
         fields["camera.auto_exposure"] = .bool(false)
-        fields["camera.exposure_compensation_ev"] = .number(lockedEV + exposureEV)
+        fields["camera.exposure_compensation_ev"] = .number(lockedEV + exposureEV + filterStops)
         fields["camera.film_format_mm"] = .number(formatLongEdgeMM * cropFraction)
         fields["film_render.grain.active"] = .bool(grainActive)
         if let filmDevelopmentMinutes { fields["film_render.development_time"] = .number(filmDevelopmentMinutes) }
         if let printDevelopmentMinutes { fields["print_render.development_time"] = .number(printDevelopmentMinutes) }
+        if let film, let character { fields.merge(character.overrides(film: film, hasPaper: paper != nil)) { $1 } }
         return fields
+    }
+
+    /// The look as the helper renders it: strength is Grain Bridge's blend on top.
+    var withoutStrength: Look {
+        var look = self
+        look.strength = nil
+        return look
     }
 
     /// The look with each stock at its default development, for another film's thumbnail.

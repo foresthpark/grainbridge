@@ -14,6 +14,7 @@ struct Adjustments: View {
 
     var body: some View {
         Form {
+            strengthControl
             // A handed TIFF has one source: the host's pixels.
             if let image = model.image, image.handedTIFF == nil {
                 // Opens the image selected in Capture One again from the other source.
@@ -45,6 +46,9 @@ struct Adjustments: View {
                 ForEach(Self.formats, id: \.longEdgeMM) { Text($0.label).tag($0.longEdgeMM) }
             }
             .pickerStyle(.segmented)
+            Text("Larger formats show finer grain.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             Picker("Metering", selection: $model.look.metering) {
                 ForEach(Metering.allCases, id: \.self) { Text(label(for: $0)).tag($0) }
@@ -72,6 +76,8 @@ struct Adjustments: View {
 
             Toggle("Grain", isOn: $model.look.grainActive)
 
+            FilmCharacterSection(model: model, isDragging: $isDragging)
+
             Button("Save as preset") {
                 presetName = model.catalog?.stock(model.look.film)?.name ?? ""
                 isNamingPreset = true
@@ -84,7 +90,30 @@ struct Adjustments: View {
             Button("Save") { if !presetName.isEmpty { model.saveCurrentLookAsPreset(named: presetName) } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Keeps the film, paper, development, format, metering, exposure and grain.")
+            Text("Keeps the film, paper, development, format, metering, exposure, grain and film character.")
+        }
+    }
+
+    /// Strength mixes the film with the photo as the editor handed it over, so it exists only for Edit With and Edit In.
+    @ViewBuilder private var strengthControl: some View {
+        let strength = Binding(get: { model.look.strength ?? 1 }, set: { model.look.strength = $0 })
+        if model.image?.handedTIFF != nil {
+            LabeledContent {
+                Slider(value: strength, in: Look.strengthRange, step: 0.01) { isEditing in
+                    isDragging = isEditing
+                    if !isEditing { Task { await model.lookChanged() } }
+                }
+                Text("\(Int((strength.wrappedValue * 100).rounded()))%")
+                    .monospacedDigit()
+                    .frame(width: 56, alignment: .trailing)
+            } label: {
+                Text("Strength").onTapGesture(count: 2) { model.look.strength = nil }
+            }
+            .help("How much of the film look goes over your edit. Grain stays at full strength. Double-click the name to reset.")
+        } else if model.image != nil, let saved = model.look.strength, saved < 1 {
+            Text("Strength \(Int((saved * 100).rounded()))% is saved but only applies to photos sent with Edit With or Edit In.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 

@@ -1,5 +1,6 @@
 // Apply: the full-resolution render, placing the result in Capture One, and re-edit of earlier results.
 import CoreGraphics
+import CoreImage
 import Foundation
 
 extension BridgeModel {
@@ -35,6 +36,12 @@ extension BridgeModel {
             _ = try await engine.renderThenSave(render: render, save: ["output": .string(rendered.path), "save_options": saveOptions])
             // Apply asks for a display frame it never shows.
             try? FileManager.default.removeItem(atPath: render["preview_path"]?.string ?? "")
+            // From the look captured above, so moving the slider during the render changes nothing.
+            if let handed = image.handedTIFF, let strength = look.strength, strength < 1 {
+                status = "Blending at \(Int((strength * 100).rounded()))% strength"
+                try await blendStrength(strength, into: rendered, look: look, image: image, space: space,
+                                        saveOptions: saveOptions, bitDepth: handed.bitDepth)
+            }
             if let handed = self.image?.handedTIFF {
                 await writeBack(rendered, into: handed, snapshot: image.input) { id, preFilm, revision in
                     RenderRecord(output: handed.target.path, source: handed.target.path, sourceVariant: image.name, look: look,
@@ -133,6 +140,58 @@ extension BridgeModel {
         } catch {
             status = nil
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Strength as Apply uses it: the look's, for a TIFF a host handed over; full strength anywhere else
+    /// (the helper cannot save a full-resolution original for the raw route, HANDOFF 2026-12-01).
+    var effectiveStrength: Double {
+        image?.handedTIFF == nil ? 1 : look.strength ?? 1
+    }
+
+    /// Mixes the saved film result with the photo as handed over, in place. With grain on, a grain-free render
+    /// carries the mix and the grain goes back on at full strength. The pixel work runs off the main actor.
+    private func blendStrength(_ strength: Double, into rendered: URL, look: Look, image: OpenImage, space: String,
+                               saveOptions: JSONValue, bitDepth: Int) async throws {
+        guard let engine else { return }
+        let started = ContinuousClock.now
+        defer { timings["Apply strength blend"] = ContinuousClock.now - started }
+        var withoutGrain: URL?
+        if look.grainActive, Blend.keepsGrain {
+            var grainFree = look
+            grainFree.grainActive = false
+            let render = try applyRenderCommand(look: grainFree, image: image, outputSpace: space)
+            let file = image.workFolder.appendingPathComponent("result-\(UUID().uuidString)-nograin.tif")
+            let renderStarted = ContinuousClock.now
+            _ = try await engine.renderThenSave(render: render, save: ["output": .string(file.path), "save_options": saveOptions])
+            timings["Apply grain-free render"] = ContinuousClock.now - renderStarted
+            try? FileManager.default.removeItem(atPath: render["preview_path"]?.string ?? "")
+            withoutGrain = file
+        }
+        let original = image.input, output = image.workFolder.appendingPathComponent("result-\(UUID().uuidString)-blended.tif")
+        let grainFreeFile = withoutGrain
+        defer {
+            if let grainFreeFile { try? FileManager.default.removeItem(at: grainFreeFile) }
+            try? FileManager.default.removeItem(at: output)
+        }
+        // A failed blend must not leave the unblended film behind for the next Apply to find.
+        do { try await Task.detached(priority: .userInitiated) {
+            guard let film = CIImage(contentsOf: rendered), let originalImage = CIImage(contentsOf: original) else {
+                throw EngineError(message: "Could not read the result to blend it with the original.")
+            }
+            var blended = Blend.plain(film: film, original: originalImage, strength: strength)
+            if let grainFreeFile {
+                guard let filmWithoutGrain = CIImage(contentsOf: grainFreeFile) else {
+                    throw EngineError(message: "Could not read the grain-free render.")
+                }
+                blended = try Blend.keepingGrain(film: film, filmWithoutGrain: filmWithoutGrain, original: originalImage,
+                                                 strength: strength)
+            }
+            try Blend.writeTIFF(blended, to: output, colorSpaceOf: rendered, bitDepth: bitDepth)
+            _ = try FileManager.default.replaceItemAt(rendered, withItemAt: output)
+        }.value } catch {
+            try? FileManager.default.removeItem(at: rendered)
+            throw error
         }
     }
 

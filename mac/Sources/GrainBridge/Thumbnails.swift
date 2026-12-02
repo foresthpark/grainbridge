@@ -6,14 +6,14 @@ import Foundation
 extension BridgeModel {
     static let thumbnailLongSide = 120
 
-    /// What the thumbnails depend on besides the film: when it changes they are redrawn.
+    /// What the thumbnails depend on besides the film: when it changes they are redrawn. Grain, format, glow,
+    /// halation and diffusion are left out: they don't show at 120 px, and a redraw costs about 2.3 s of engine time.
     struct ThumbnailKey: Equatable {
         let input: URL
         let whiteBalance: WhiteBalance?
         let ev: Double
         let exposureEV: Double
-        let formatLongEdgeMM: Double
-        let grainActive: Bool
+        let character: FilmCharacter?
     }
 
     /// Renders every film's thumbnail with its own target print and the current settings.
@@ -22,7 +22,7 @@ extension BridgeModel {
     func renderThumbnails() async {
         guard let current = image, let catalog, let engine, let ev = current.lockedEV[look.metering] else { return }
         let key = ThumbnailKey(input: current.input, whiteBalance: current.whiteBalance, ev: ev, exposureEV: look.exposureEV,
-                               formatLongEdgeMM: look.formatLongEdgeMM, grainActive: look.grainActive)
+                               character: look.character?.thumbnailVisible)
         let selected = catalog.stock(look.film).map { thumbnailLook(for: $0, in: catalog) }
         let development = [selected?.filmDevelopmentMinutes, selected?.printDevelopmentMinutes]
         if key == thumbnailKey {
@@ -45,6 +45,11 @@ extension BridgeModel {
         var filmLook = film.id == look.film ? look : look.atDefaultDevelopment
         filmLook.film = film.id
         filmLook.paper = catalog.defaultPaper(for: film)
+        // Only what shows at 120 px (see ThumbnailKey); grain off also renders faster.
+        filmLook.grainActive = false
+        filmLook.formatLongEdgeMM = Look.defaultFormatLongEdgeMM
+        filmLook.strength = nil
+        filmLook.character = look.character?.thumbnailVisible
         if filmLook.paper != look.paper { filmLook.printDevelopmentMinutes = nil }
         return filmLook
     }
@@ -59,7 +64,10 @@ extension BridgeModel {
         do {
             let (_, reply) = try await engine.request(command)
             let frame = try loadFrame(reply, path: command["preview_path"]!.string)
-            if thumbnailKey == key { thumbnails[film.id] = frame }
+            if thumbnailKey == key {
+                thumbnails[film.id] = frame
+                updateBlendedThumbnails(only: film.id)
+            }
             return true
         } catch {
             return false

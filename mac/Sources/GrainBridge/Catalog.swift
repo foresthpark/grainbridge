@@ -19,9 +19,21 @@ struct Stock: Equatable, Identifiable {
     let targetPrint: String?
     /// Minutes the stock was measured at developing (B&W only; empty for colour).
     var developmentTimes: [Double] = []
+    /// Per-channel RMS granularity from the datasheet; nil for papers and profiles without one.
+    var rmsGranularity: [Double]? = nil
+    /// Stops each camera filter costs on this film (B&W films only), keyed by the filter's catalog key.
+    var colorFilterStops: [String: Double] = [:]
 
     /// Whether the user can choose how long it develops.
     var hasDevelopmentChoice: Bool { developmentTimes.count > 1 }
+}
+
+/// A B&W contrast filter from the helper's catalog.
+struct CameraFilter: Equatable, Identifiable {
+    let id: String
+    let name: String
+    let glass: String
+    let colourHex: String
 }
 
 /// What the helper offers: its complete default params and every stock it ships
@@ -29,6 +41,7 @@ struct Stock: Equatable, Identifiable {
 struct Catalog {
     let defaults: JSONValue
     let stocks: [Stock]
+    let colorFilters: [CameraFilter]
 
     init(_ json: JSONValue) {
         defaults = json["defaults"]
@@ -38,7 +51,13 @@ struct Catalog {
                          isPaper: profile["paper"].bool, isSlide: profile["positive"].bool,
                          isCinePrint: profile["cine_print"].bool, isBW: profile["bw"].bool, source: source,
                          targetPrint: profile["target_print"] == .null ? nil : profile["target_print"].string,
-                         developmentTimes: profile["development_times"].array.map(\.double))
+                         developmentTimes: profile["development_times"].array.map(\.double),
+                         rmsGranularity: profile["grain"]["rms_granularity"] == .null ? nil
+                             : profile["grain"]["rms_granularity"].array.map(\.double),
+                         colorFilterStops: profile["color_filter_stops"].object.mapValues(\.double))
+        }
+        colorFilters = json["color_filters"].array.map {
+            CameraFilter(id: $0["key"].string, name: $0["name"].string, glass: $0["glass"].string, colourHex: $0["colour"].string)
         }
     }
 

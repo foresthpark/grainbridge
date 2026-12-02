@@ -1,6 +1,5 @@
 // The open, preview and apply flows, ported from app/src-tauri/src/lib.rs and app/src/App.tsx. The originals are in commit ebfb0c9.
 import CoreGraphics
-import CoreImage
 import Foundation
 import ImageIO
 import Observation
@@ -54,6 +53,15 @@ final class BridgeModel {
     private(set) var zoom = 1.0
     /// The unrendered image at EV 0. Views show it with `originalEV` applied, as Python's prophoto_to_srgb did.
     private(set) var original: CGImage?
+    /// The preview rendered without grain, for strength's exact blend (Strength.swift), and the look it shows.
+    var previewWithoutGrain: CGImage?
+    var previewWithoutGrainLook: Look?
+    /// The look (strength aside) of the settled preview on screen, so a strength change alone renders nothing.
+    var settledPreviewLook: Look?
+    /// The preview as shown, strength included; remade by `updateDisplayedPreview` (Strength.swift).
+    var displayedPreview: CGImage?
+    /// Thumbnails at the current strength, by film id; empty at full strength (Strength.swift).
+    var blendedThumbnails: [String: CGImage] = [:]
     var isOpening = false
     private(set) var isRendering = false
     var isApplying = false
@@ -277,6 +285,8 @@ final class BridgeModel {
             throw RawUnreadable(message: error.message)
         }
         original = try loadFrame(reply)
+        settledPreviewLook = nil
+        previewWithoutGrain = nil
         let previewLongEdge = Double(max(reply["width"].int, reply["height"].int))
         // The reply is the capped preview frame; the file's header has the full size.
         let size = displaySize(of: input) ?? (reply["width"].int, reply["height"].int)
@@ -286,6 +296,7 @@ final class BridgeModel {
         if source == .raw, let neutral = original { await matchWhiteBalance(neutral: neutral, reference: reference) }
         try await lockExposure()
         await renderPreview()
+        await renderGrainFreePreview()
         await loadSnapshots()
         await renderThumbnails()
     }
@@ -302,14 +313,20 @@ final class BridgeModel {
         look.save(to: defaults)
         guard image != nil else { return }
         do { try await lockExposure() } catch { errorMessage = error.localizedDescription; return }
-        await renderPreview(isDragging: isDragging)
-        if !isDragging { await renderThumbnails() }
+        if look.withoutStrength != settledPreviewLook { await renderPreview(isDragging: isDragging) }
+        updateDisplayedPreview(isDragging: isDragging)
+        if !isDragging {
+            updateBlendedThumbnails()
+            await renderGrainFreePreview()
+            await renderThumbnails()
+        }
     }
 
     func setZoom(_ level: Double) async {
         guard level != zoom else { return }
         zoom = level
         await renderPreview()
+        await renderGrainFreePreview()
     }
 
     /// Measures the locked EV once per image and metering with upstream's own metering in the engine (Phase 0e).
@@ -337,6 +354,8 @@ final class BridgeModel {
         isRendering = true
         defer { isRendering = false }
         var command = renderCommand(look: look, image: current, outputSpace: "sRGB")
+        // The look may change while this renders; only the one sent counts as on screen.
+        let rendered = look.withoutStrength
         let target = isDragging ? Self.dragLongEdge : Self.settledLongEdge * zoom
         if target < current.previewLongEdge { command["interactive_scale"] = .number(target / current.previewLongEdge) }
         do {
@@ -344,6 +363,8 @@ final class BridgeModel {
             guard let (_, reply) = try await engine.latestRequest(command) else { return }
             timings[isDragging ? "Preview while dragging" : "Preview settled"] = ContinuousClock.now - started
             preview = try loadFrame(reply, path: command["preview_path"]!.string)
+            settledPreviewLook = isDragging ? nil : rendered
+            updateDisplayedPreview()
             backend = reply["backend"].string
             // A render that works again (say after the engine restarted) clears the last error.
             errorMessage = nil
@@ -355,7 +376,8 @@ final class BridgeModel {
     /// A loupe crop scales the film format by its share of the frame, so grain keeps its size.
     func renderCommand(look: Look, image: OpenImage, outputSpace: String, loupe: Loupe? = nil) -> [String: JSONValue] {
         let cropFraction = image.cropFraction * (loupe?.fraction ?? 1)
-        let overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace)
+        let overrides = look.overrides(lockedEV: image.lockedEV[look.metering] ?? 0, cropFraction: cropFraction, outputSpace: outputSpace,
+                                      film: catalog!.stock(look.film))
             .merging(image.helperOverrides) { $1 }
         let input = loupe?.crop ?? image.input
         return ["command": .string("render"), "input": .string(input.path), "film": .string(look.film),
@@ -366,7 +388,7 @@ final class BridgeModel {
 
     /// The unrendered image (no film) at EV 0, with the raw's white balance when one is given.
     func originalCommand(input: URL, whiteBalance: WhiteBalance? = nil, handed: HandedTIFF? = nil) -> [String: JSONValue] {
-        var overrides = look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+        var overrides = look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil)
         if let whiteBalance { overrides["io.raw_white_balance"] = whiteBalance.param }
         if let handed { overrides.merge(handed.helperOverrides) { $1 } }
         return ["command": .string("original"), "input": .string(input.path),

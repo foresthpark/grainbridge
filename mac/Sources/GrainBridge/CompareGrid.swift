@@ -12,7 +12,8 @@ struct CompareGrid: View {
             ForEach(model.snapshots) { snapshot in
                 Group {
                     if let frame = showsLoupe ? snapshot.loupeFrame : snapshot.frame {
-                        cell(frame, title: describe(snapshot.look), isCurrent: snapshot.look == model.look)
+                        cell(showsLoupe ? frame : model.blended(frame, strength: snapshot.look.strength),
+                             title: describe(snapshot.look), isCurrent: snapshot.look == model.look)
                     } else {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 120)
                     }

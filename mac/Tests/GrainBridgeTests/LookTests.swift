@@ -86,11 +86,11 @@ final class LookTests: XCTestCase {
 
     /// The helper gets the times only when chosen; otherwise its defaults (null) stand.
     func testDevelopmentOverrides() {
-        let plain = Look(film: "ilford_hp5_plus").overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+        let plain = Look(film: "ilford_hp5_plus").overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil)
         XCTAssertNil(plain["film_render.development_time"])
         XCTAssertNil(plain["print_render.development_time"])
         let chosen = Look(film: "kodak_doublex", paper: "kodak_2302", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5)
-            .overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+            .overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil)
         XCTAssertEqual(chosen["film_render.development_time"], .number(9))
         XCTAssertEqual(chosen["print_render.development_time"], .number(3.5))
         XCTAssertNil(Look(film: "kodak_doublex", filmDevelopmentMinutes: 9).meteringOverrides()["film_render.development_time"],
@@ -123,7 +123,7 @@ final class LookTests: XCTestCase {
     func testEveryOverrideExistsInHelperDefaults() throws {
         let doubleX = Look(film: "kodak_doublex", paper: "kodak_2302", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5)
         for look in try [Look(film: "kodak_portra_400"), Look(film: "kodak_kodachrome_64"), doubleX].map({ try $0.validated(in: catalog) }) {
-            let paths = Array(look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB").keys)
+            let paths = Array(look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil).keys)
                 + Array(look.meteringOverrides().keys)
             for path in paths { XCTAssertTrue(catalog.defaults.contains(path: path), path) }
         }
@@ -131,7 +131,7 @@ final class LookTests: XCTestCase {
 
     func testExposureAndFormat() throws {
         let look = try Look(film: "kodak_portra_400", formatLongEdgeMM: 56, exposureEV: -0.5).validated(in: catalog)
-        let fields = look.overrides(lockedEV: 1.25, cropFraction: 0.5, outputSpace: "sRGB")
+        let fields = look.overrides(lockedEV: 1.25, cropFraction: 0.5, outputSpace: "sRGB", film: nil)
         XCTAssertEqual(fields["camera.exposure_compensation_ev"], .number(0.75))
         XCTAssertEqual(fields["camera.film_format_mm"], .number(28))
         XCTAssertEqual(fields["camera.auto_exposure"], .bool(false))
@@ -148,7 +148,7 @@ final class LookTests: XCTestCase {
         let cases = [("negative", "kodak_portra_400"), ("slide", "kodak_kodachrome_64"), ("cine", "kodak_vision3_500t")]
         for (name, film) in cases {
             let look = try Look(film: film, grainActive: false).validated(in: catalog)
-            var fields = look.overrides(lockedEV: 0.75, cropFraction: 1, outputSpace: "ProPhoto RGB")
+            var fields = look.overrides(lockedEV: 0.75, cropFraction: 1, outputSpace: "ProPhoto RGB", film: nil)
             fields["film_render.glare.active"] = .bool(false)
             fields["print_render.glare.active"] = .bool(false)
             let params = Look.params(defaults: catalog.defaults, overrides: fields)
