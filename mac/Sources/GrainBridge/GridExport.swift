@@ -57,7 +57,7 @@ extension BridgeModel {
     func gridExportImage() -> CGImage? {
         guard canExportGrid, let current = displayedPreview ?? preview else { return nil }
         let pinned = snapshots.compactMap { snapshot in
-            snapshot.frame.map { (frame: blended($0, strength: snapshot.look.strength), title: snapshot.look.title(in: catalog)) }
+            snapshot.frame.map { (frame: $0, title: snapshot.look.title(in: catalog)) }
         }
         let cells = [(frame: current, title: "Current: \(look.title(in: catalog))")] + pinned
         // The same columns as the grid on screen.

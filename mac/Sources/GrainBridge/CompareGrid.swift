@@ -64,16 +64,13 @@ struct CompareGrid: View {
         let count = Self.columnCount(chosen: chosenColumns, cells: looks.count)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: count)
         return LazyVGrid(columns: columns, spacing: 8) {
-            cell(showsLoupe ? model.loupe?.film ?? preview : preview, look: model.look, among: looks, badge: "Current",
-                 outline: nil, confirm: nil)
+            cell(showsLoupe ? model.loupe?.film ?? preview : preview, look: model.look, among: looks, role: .current)
             ForEach(model.snapshots) { snapshot in
                 let isSelected = snapshot.look == model.look
                 Group {
                     if let frame = showsLoupe ? snapshot.loupeFrame : snapshot.frame {
-                        cell(showsLoupe ? frame : model.blended(frame, strength: snapshot.look.strength), look: snapshot.look,
-                             among: looks, badge: isSelected ? "Selected" : nil,
-                             outline: isSelected ? Color.accentColor : hovered == snapshot.id ? Color.secondary : nil,
-                             confirm: isSelected ? Self.confirmTitle(among: looks) : nil)
+                        cell(frame, look: snapshot.look, among: looks,
+                             role: isSelected ? .selected : .pinned(isHovered: hovered == snapshot.id))
                     } else {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 120)
                     }
@@ -99,10 +96,15 @@ struct CompareGrid: View {
     /// With the loupe on, every cell shows the same 100% crop: zoom and position stay in step across looks.
     private var showsLoupe: Bool { model.loupe?.film != nil }
 
+    /// Which cell this is: the current look, the pin in use, or another pin.
+    private enum Role: Equatable {
+        case current, selected
+        case pinned(isHovered: Bool)
+    }
+
     /// A look's frame with its caption (what differs between the cells first), a badge for the current look or the
-    /// selected pin, and an outline for the selected (accent) or hovered (grey) pin.
-    private func cell(_ image: CGImage, look: Look, among looks: [Look], badge: String?, outline: Color?,
-                      confirm: String?) -> some View {
+    /// selected pin, an outline for the selected (accent) or hovered (grey) pin, and the selected pin's confirm button.
+    private func cell(_ image: CGImage, look: Look, among looks: [Look], role: Role) -> some View {
         let caption = look.gridCaption(in: model.catalog, among: looks)
         return Image(decorative: image, scale: 1)
             .resizable()
@@ -120,26 +122,37 @@ struct CompareGrid: View {
                 .padding(6)
             }
             .overlay(alignment: .topLeading) {
-                if let badge {
-                    Label(badge, systemImage: badge == "Selected" ? "checkmark.circle.fill" : "eye")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(badge == "Selected" ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.black.opacity(0.6)),
-                                    in: Capsule())
-                        .foregroundStyle(.white)
-                        .padding(6)
+                switch role {
+                case .current: badge("Current", icon: "eye", fill: AnyShapeStyle(.black.opacity(0.6)))
+                case .selected: badge("Selected", icon: "checkmark.circle.fill", fill: AnyShapeStyle(Color.accentColor))
+                case .pinned: EmptyView()
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if let confirm {
-                    Button(confirm, systemImage: "checkmark", action: exit)
+                if role == .selected {
+                    Button(Self.confirmTitle(among: looks), systemImage: "checkmark", action: exit)
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                         .help("Keep this look and go back to the single photo. Pinned looks stay pinned.")
                         .padding(6)
                 }
             }
-            .overlay { if let outline { RoundedRectangle(cornerRadius: 2).stroke(outline, lineWidth: 2) } }
+            .overlay {
+                switch role {
+                case .selected: RoundedRectangle(cornerRadius: 2).stroke(Color.accentColor, lineWidth: 2)
+                case .pinned(isHovered: true): RoundedRectangle(cornerRadius: 2).stroke(Color.secondary, lineWidth: 2)
+                default: EmptyView()
+                }
+            }
+    }
+
+    private func badge(_ title: String, icon: String, fill: AnyShapeStyle) -> some View {
+        Label(title, systemImage: icon)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(fill, in: Capsule())
+            .foregroundStyle(.white)
+            .padding(6)
     }
 }

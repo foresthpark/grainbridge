@@ -27,37 +27,41 @@ extension BridgeModel {
                                                 original: CIImage(cgImage: original), strength: effectiveStrength) {
             return Blend.cgImage(exact) ?? preview
         }
-        return Blend.cgImage(Blend.plain(film: film, original: CIImage(cgImage: original), strength: effectiveStrength)) ?? preview
+        return Blend.plain(film: preview, original: original, strength: effectiveStrength) ?? preview
     }
 
     /// A grid cell at `strength` (nil is full): a plain blend with the original.
     func blended(_ frame: CGImage, strength: Double?) -> CGImage {
         guard image?.handedTIFF != nil, let strength, strength < 1, let original else { return frame }
-        return Blend.cgImage(Blend.plain(film: CIImage(cgImage: frame), original: CIImage(cgImage: original), strength: strength)) ?? frame
+        return Blend.plain(film: frame, original: original, strength: strength) ?? frame
     }
 
     /// Blends the stored thumbnails at the current strength into `blendedThumbnails`, once per settled change, so the
     /// stock list reads images instead of blending 75 per redraw (about 50 ms each time). A plain blend, since grain
     /// does not show at that size.
     func updateBlendedThumbnails(only film: String? = nil) {
-        guard effectiveStrength < 1, let original else { blendedThumbnails = [:]; return }
-        let small = CIImage(cgImage: original)
-        let films = film.map { [$0] } ?? Array(thumbnails.keys)
-        for id in films {
+        guard effectiveStrength < 1, let original else {
+            // Assigning an empty dictionary still notifies every row.
+            if !blendedThumbnails.isEmpty { blendedThumbnails = [:] }
+            blendedThumbnailsStrength = nil
+            return
+        }
+        // Thumbnails that re-render blend one by one (`only:`), so a full pass at the same strength has nothing new.
+        if film == nil, blendedThumbnailsStrength == effectiveStrength, blendedThumbnails.count == thumbnails.count { return }
+        if film == nil { blendedThumbnailsStrength = effectiveStrength }
+        for id in film.map({ [$0] }) ?? Array(thumbnails.keys) {
             guard let frame = thumbnails[id] else { continue }
-            blendedThumbnails[id] = Blend.cgImage(Blend.plain(film: CIImage(cgImage: frame), original: small, strength: effectiveStrength))
+            blendedThumbnails[id] = Blend.plain(film: frame, original: original, strength: effectiveStrength)
         }
     }
 
     /// Renders the settled preview again without grain, once per look and size, when strength needs it.
     func renderGrainFreePreview() async {
-        guard effectiveStrength < 1, look.grainActive, Blend.keepsGrain, let preview, let current = image, let engine,
+        guard effectiveStrength < 1, look.grainActive, let preview, let current = image, let engine,
               current.lockedEV[look.metering] != nil else { return }
         let target = look.withoutStrength
         if previewWithoutGrainLook == target, previewWithoutGrain?.width == preview.width { return }
-        var grainFree = look
-        grainFree.grainActive = false
-        var command = renderCommand(look: grainFree, image: current, outputSpace: "sRGB")
+        var command = renderCommand(look: look.withoutGrain, image: current, outputSpace: "sRGB")
         let longEdge = Self.settledLongEdge * zoom
         if longEdge < current.previewLongEdge { command["interactive_scale"] = .number(longEdge / current.previewLongEdge) }
         do {

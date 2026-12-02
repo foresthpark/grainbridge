@@ -305,6 +305,10 @@ final class ReeditTests: XCTestCase, HandedPhotoTests {
         XCTAssertEqual(Set(model.blendedThumbnails.keys), Set(model.thumbnails.keys))
         let film = BridgeModel.defaultFilm
         XCTAssertTrue(model.blendedThumbnails[film] === model.blendedThumbnails[film], "stored, not recomputed")
+        let blended = model.blendedThumbnails[film]
+        model.look.formatLongEdgeMM = 70
+        await model.lookChanged()
+        XCTAssertTrue(model.blendedThumbnails[film] === blended, "same strength and thumbnail, so not blended again")
         model.look.strength = nil
         await model.lookChanged()
         XCTAssertTrue(model.blendedThumbnails.isEmpty)

@@ -163,18 +163,20 @@ struct Look: Codable, Hashable {
 
     /// "Film on Paper, +0.5 EV": the name the compare grid, recent looks and grid export show.
     func title(in catalog: Catalog?) -> String {
-        let filmName = catalog?.stock(film)?.name ?? film
-        let paperName = paper.flatMap { catalog?.stock($0)?.name }
-        let ev = exposureEV == 0 ? "" : String(format: ", %+.1f EV", exposureEV)
-        return [filmName, paperName].compactMap { $0 }.joined(separator: " on ") + ev
+        let (filmName, paperName, ev) = names(in: catalog)
+        return [filmName, paperName].compactMap { $0 }.joined(separator: " on ") + (ev.map { ", " + $0 } ?? "")
+    }
+
+    /// The film's and paper's catalog names, and the exposure offset when there is one.
+    private func names(in catalog: Catalog?) -> (film: String, paper: String?, ev: String?) {
+        (catalog?.stock(film)?.name ?? film, paper.flatMap { catalog?.stock($0)?.name },
+         exposureEV == 0 ? nil : String(format: "%+.1f EV", exposureEV))
     }
 
     /// A compare grid caption: first what differs between the grid's looks (the paper, in a paper comparison), then
     /// the rest on a second line. With nothing to compare, the film leads.
     func gridCaption(in catalog: Catalog?, among looks: [Look]) -> (primary: String, secondary: String) {
-        let filmName = catalog?.stock(film)?.name ?? film
-        let paperName = paper.flatMap { catalog?.stock($0)?.name }
-        let ev = exposureEV == 0 ? nil : String(format: "%+.1f EV", exposureEV)
+        let (filmName, paperName, ev) = names(in: catalog)
         let differs = (film: Set(looks.map(\.film)).count > 1, paper: Set(looks.map(\.paper)).count > 1,
                        ev: Set(looks.map(\.exposureEV)).count > 1)
         var primary = [differs.film ? filmName : nil, differs.paper ? paperName : nil, differs.ev ? ev : nil].compactMap { $0 }
@@ -194,8 +196,8 @@ struct Look: Codable, Hashable {
         return look
     }
 
-    /// Film format long edges in mm: 135, 645 and 6×6 (same long edge), 6×7.
-    static let formats: [Double] = [36, 56, 70]
+    /// Film formats by long edge in mm. 645 and 6×6 share a long edge in the engine.
+    static let formats: [(label: String, longEdgeMM: Double)] = [("135", 36), ("645 / 6×6", 56), ("6×7", 70)]
 
     /// The next (or previous) paper this film prints on, wrapping, at its default development. Slides have none.
     func steppingPaper(by offset: Int, in catalog: Catalog) -> Look {
@@ -212,6 +214,13 @@ struct Look: Codable, Hashable {
     var withoutStrength: Look {
         var look = self
         look.strength = nil
+        return look
+    }
+
+    /// The same render without grain, for strength's grain-keeping blend (Strength.swift, Apply.swift).
+    var withoutGrain: Look {
+        var look = self
+        look.grainActive = false
         return look
     }
 

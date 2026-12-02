@@ -27,8 +27,8 @@ struct LookCommands: Commands {
                 .keyboardShortcut("]")
                 .disabled(model.look.paper == nil)
             Divider()
-            ForEach(Array(zip(["135", "645 / 6×6", "6×7"], Look.formats).enumerated()), id: \.offset) { index, format in
-                Button("Format \(format.0)") { model.look.formatLongEdgeMM = format.1 }
+            ForEach(Array(Look.formats.enumerated()), id: \.offset) { index, format in
+                Button("Format \(format.label)") { model.look.formatLongEdgeMM = format.longEdgeMM }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
             }
             Button(model.look.grainActive ? "Turn grain off" : "Turn grain on") { model.look.grainActive.toggle() }

@@ -56,15 +56,7 @@ struct StockList: View {
 
     private func row(_ film: Stock) -> some View {
         HStack(spacing: 8) {
-            SwiftUI.Group {
-                if let thumbnail = model.blendedThumbnails[film.id] ?? model.thumbnails[film.id] {
-                    Image(decorative: thumbnail, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    Color.secondary.opacity(0.15)
-                }
-            }
-            .frame(width: 48, height: 32)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
+            ThumbnailCell(image: model.blendedThumbnails[film.id] ?? model.thumbnails[film.id])
             Text(film.name)
             if model.favourites.contains(film.id) {
                 Image(systemName: "star.fill").font(.caption2).foregroundStyle(.secondary)

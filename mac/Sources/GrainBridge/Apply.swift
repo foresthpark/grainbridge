@@ -161,10 +161,8 @@ extension BridgeModel {
         let started = ContinuousClock.now
         defer { timings["Apply strength blend"] = ContinuousClock.now - started }
         var withoutGrain: URL?
-        if look.grainActive, Blend.keepsGrain {
-            var grainFree = look
-            grainFree.grainActive = false
-            let render = try applyRenderCommand(look: grainFree, image: image, outputSpace: space)
+        if look.grainActive {
+            let render = try applyRenderCommand(look: look.withoutGrain, image: image, outputSpace: space)
             let file = image.workFolder.appendingPathComponent("result-\(UUID().uuidString)-nograin.tif")
             let renderStarted = ContinuousClock.now
             _ = try await engine.renderThenSave(render: render, save: ["output": .string(file.path), "save_options": saveOptions])

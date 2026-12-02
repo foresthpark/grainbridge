@@ -8,8 +8,6 @@ struct Adjustments: View {
     @State private var isNamingPreset = false
     @State private var presetName = ""
 
-    /// Long edge of the film frame in mm. 645 and 6×6 share a long edge in the engine.
-    private static let formats = zip(["135", "645 / 6×6", "6×7"], Look.formats).map { (label: $0, longEdgeMM: $1) }
     private static let exposureRangeEV = -2.0...2.0
 
     var body: some View {
@@ -47,7 +45,7 @@ struct Adjustments: View {
             developmentControls
 
             Picker("Film format", selection: $model.look.formatLongEdgeMM) {
-                ForEach(Self.formats, id: \.longEdgeMM) { Text($0.label).tag($0.longEdgeMM) }
+                ForEach(Look.formats, id: \.longEdgeMM) { Text($0.label).tag($0.longEdgeMM) }
             }
             .pickerStyle(.segmented)
             Text("Larger formats show finer grain.")

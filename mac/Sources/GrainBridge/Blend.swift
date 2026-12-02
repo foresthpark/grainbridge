@@ -1,13 +1,11 @@
 // Strength (IMPLEMENTATION Step 27): the film render mixed with the original in linear light. Core Image's working
 // space is linear, so its compositing filters mix light, not encoded values.
+import Accelerate
 import CoreImage
 import Foundation
 import ImageIO
 
 enum Blend {
-    /// Whether two renders differ only by grain, so the grain-on over grain-off ratio carries just the grain
-    /// (`reference/accuracy/test_strength.py`). False falls back to a plain blend, where grain fades too.
-    static let keepsGrain = true
     /// Below this the grain-free film is treated as black and the grain ratio as 1. Saturated wide-gamut colours go
     /// negative in Core Image's linear sRGB working space, where a plain ratio would blow up.
     private static let ratioFloor = 1e-3
@@ -21,6 +19,11 @@ enum Blend {
         film.applyingFilter("CIDissolveTransition", parameters: [
             kCIInputTargetImageKey: fitted(original, to: film.extent), kCIInputTimeKey: 1 - strength,
         ]).cropped(to: film.extent)
+    }
+
+    /// A plain blend of two frames, as an 8-bit sRGB image for the screen.
+    static func plain(film: CGImage, original: CGImage, strength: Double) -> CGImage? {
+        cgImage(plain(film: CIImage(cgImage: film), original: CIImage(cgImage: original), strength: strength))
     }
 
     /// The plain blend of the grain-free film, times the grain: film over film without grain.
@@ -49,12 +52,15 @@ enum Blend {
         }
         // ImageIO keeps a skipped fourth channel, and a handed TIFF must be RGB without one.
         var rgb = Data(count: width * height * 3 * bytes)
-        rgba.withUnsafeBytes { from in
+        rgba.withUnsafeMutableBytes { from in
             rgb.withUnsafeMutableBytes { to in
-                for pixel in 0..<(width * height) {
-                    to.baseAddress!.advanced(by: pixel * 3 * bytes)
-                        .copyMemory(from: from.baseAddress!.advanced(by: pixel * 4 * bytes), byteCount: 3 * bytes)
-                }
+                var source = vImage_Buffer(data: from.baseAddress, height: vImagePixelCount(height),
+                                           width: vImagePixelCount(width), rowBytes: width * 4 * bytes)
+                var destination = vImage_Buffer(data: to.baseAddress, height: vImagePixelCount(height),
+                                                width: vImagePixelCount(width), rowBytes: width * 3 * bytes)
+                _ = bitDepth == 8
+                    ? vImageConvert_RGBA8888toRGB888(&source, &destination, vImage_Flags(kvImageNoFlags))
+                    : vImageConvert_RGBA16UtoRGB16U(&source, &destination, vImage_Flags(kvImageNoFlags))
             }
         }
         // RGBA16 renders in native (little-endian) order.

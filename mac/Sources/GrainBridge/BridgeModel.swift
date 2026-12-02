@@ -71,13 +71,15 @@ final class BridgeModel {
     /// Starred films, first in the stock list (Favourites.swift).
     var favourites: Favourites
     /// Recent settled previews of the open photo (PreviewCache.swift).
-    var previewCache = PreviewCache()
+    @ObservationIgnored var previewCache = PreviewCache()
     /// Counts preview requests, so a render that finishes after a newer request (say a cache hit) doesn't replace it.
-    private var previewGeneration = 0
+    @ObservationIgnored private var previewGeneration = 0
     /// Settled looks of the open photo, for undo, redo and A/B swap (LookHistory.swift).
     var history = LookHistory(start: Look(film: BridgeModel.defaultFilm))
     /// Thumbnails at the current strength, by film id; empty at full strength (Strength.swift).
     var blendedThumbnails: [String: CGImage] = [:]
+    /// The strength `blendedThumbnails` was blended at, so a settled change that keeps it skips the 75 blends.
+    @ObservationIgnored var blendedThumbnailsStrength: Double?
     var isOpening = false
     private(set) var isRendering = false
     var isApplying = false

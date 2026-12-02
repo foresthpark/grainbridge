@@ -5,6 +5,7 @@ import Foundation
 struct Snapshot: Identifiable {
     let id = UUID()
     let look: Look
+    /// Blended at the look's strength once here, so the grid and its export don't blend per redraw.
     var frame: CGImage?
     /// The loupe crop in this look, so the grid can compare the same 100% region across looks.
     var loupeFrame: CGImage?
@@ -21,7 +22,7 @@ extension BridgeModel {
     /// Pins the current look for this image. Kept across launches, per image.
     func addSnapshot() async {
         guard canAddSnapshot else { return }
-        snapshots.append(Snapshot(look: look, frame: preview))
+        snapshots.append(Snapshot(look: look, frame: displayedPreview ?? preview))
         saveSnapshots()
         await renderSnapshot(snapshots[snapshots.count - 1].id)
         await renderSnapshotLoupes()
@@ -75,7 +76,9 @@ extension BridgeModel {
             }
             let (_, reply) = try await engine.request(command)
             let frame = try loadFrame(reply, path: command["preview_path"]!.string)
-            if let index = snapshots.firstIndex(where: { $0.id == id }) { snapshots[index].frame = frame }
+            if let index = snapshots.firstIndex(where: { $0.id == id }) {
+                snapshots[index].frame = blended(frame, strength: snapshot.look.strength)
+            }
         } catch { errorMessage = error.localizedDescription }
     }
 

@@ -176,7 +176,7 @@ final class LookTests: XCTestCase {
     }
 
     func testFormatsAreTheThreeLongEdges() {
-        XCTAssertEqual(Look.formats, [36, 56, 70])
+        XCTAssertEqual(Look.formats.map(\.longEdgeMM), [36, 56, 70])
     }
 
     /// Compare papers: the target print first, then papers of the film's kind, cine prints last unless the film

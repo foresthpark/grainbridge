@@ -59,16 +59,25 @@ struct LookRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            SwiftUI.Group {
-                if let thumbnail = model.lookThumbnails[look.thumbnailRuled] {
-                    Image(decorative: thumbnail, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    Color.secondary.opacity(0.15)
-                }
-            }
-            .frame(width: 48, height: 32)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
+            ThumbnailCell(image: model.lookThumbnails[look.thumbnailRuled])
             Text(title).lineLimit(1)
         }
+    }
+}
+
+/// A list row's small thumbnail, grey until it renders. Used by the stock list and the look lists.
+struct ThumbnailCell: View {
+    let image: CGImage?
+
+    var body: some View {
+        SwiftUI.Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                Color.secondary.opacity(0.15)
+            }
+        }
+        .frame(width: 48, height: 32)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 }
