@@ -53,6 +53,11 @@ It is built around three goals:
 - **Edit With and Edit In.** Capture One and Lightroom Classic hand over a TIFF with all your adjustments. The film develops from those pixels, and Apply writes the result into that TIFF, in its own colour space and bit depth, with its keywords, rating, copyright and resolution. Both editors show the change without an import, and a second Apply replaces the first look rather than stacking on it. Send several photos at once and one look goes on all of them.
 - **Apply to Capture One.** From the Scripts menu or Open With, a full-resolution 16-bit ProPhoto TIFF lands next to the original as `<raw>_sf_<film>.tif`. Nothing is overwritten.
 - **Re-edit.** Open a result again and its film and settings are restored. A result written through Edit With or Edit In opens writable at any age and develops from the photo as it was before the film, so a new look replaces the old one.
+- **Film character.** More of spektrafilm's own controls, in a section that starts collapsed: halation, glow (scatter in the emulsion), colour separation (interlayer effects), grain amount, a Pro-Mist style diffusion filter, contrast filters for black and white film, and print colour (enlarger Y and M filtration). Each is relative to the film's own physics, so it stays set while you browse stocks.
+- **Strength.** For photos sent with Edit With or Edit In, mix the film look with your edit from 0 to 100%. Grain stays at full strength, so 0% is your edit with the film's grain.
+- **Undo and compare faster.** Undo and redo look changes, swap between the last two looks, step through papers, and pin one film on up to four papers with one click. Going back to a look you just saw shows it at once.
+- **Favourites, recent looks and film info.** Star the stocks you use, reuse the last looks you applied (with thumbnails, like presets), and see what the catalog says about each film.
+- **Export the compare grid** as one JPEG, each look with its name.
 - **Presets, quick apply and batch.** Save looks as presets, apply one from Capture One's Scripts menu or the menu bar without opening the window, or apply a look to many selected images at once.
 - **Runs locally.** No image or metadata leaves your Mac. The one network request is an optional update check.
 
@@ -132,6 +137,9 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 - **Metering:** subject (centre weighted), balanced (average) or highlights (protects bright areas). The exposure is measured once per image and metering, with upstream's own metering, and shown as a locked line.
 - **Exposure:** adds to the locked exposure, from −2 to +2 EV.
 - **Grain:** on or off.
+- **Film character:** open the section to adjust halation, glow, colour separation and grain amount (0 to 2 times the film's own amount; grain from 0.5), diffusion (0 to 100%), the filter (black and white films: yellow, orange, red, green or yellow-green; exposure opens up by the film's filter factor, so the image keeps its brightness), and print colour Y and M (−20 to +20 CC, colour papers only). Hover a name for the upstream term. Double-click a name to reset it, or use **Reset film character**. Controls that don't apply to the current film are hidden and keep their value.
+- **Thumbnails** show colour: film, paper, exposure, development, colour separation, the filter and print colour. Grain, glow, halation and diffusion don't show at that size, so changing them doesn't redraw the list.
+- **Strength:** at the top of the panel for photos from Edit With or Edit In. Dragging shows a quick mix; letting go shows the exact result, with the grain at full strength. Double-click the name to reset.
 - **Development (B&W):** for B&W films and papers measured at several development times, choose one: **Stock default**, or a time in minutes (HP5 Plus: 6.5, 9.5 or 14 min). Longer development gives more contrast and density; print brightness moves a little too, as in a darkroom. Changing film or paper goes back to its default. Pin two times of one film to compare them.
 
 ### Compare
@@ -170,6 +178,16 @@ Every result is also added to a **Grain Bridge** album in the document, made the
 | `\` (hold)      | Show the original                                   |
 | `↑` `↓`         | Move through the film stocks (click the list first) |
 | Return          | Apply                                               |
+| `⌘Z` `⇧⌘Z`      | Undo or redo a look change (in a text field, its own undo) |
+| `⌘B`            | Swap with the previous look                         |
+| `⌘[` `⌘]`       | Previous or next paper                              |
+| `⌘1` `⌘2` `⌘3`  | Film format 135, 645 / 6x6, 6x7                     |
+| `⌘G`            | Grain on or off                                     |
+| `⌘P`            | Pin the look to the compare grid                    |
+| `⇧⌘P`           | Compare papers: pin this film on up to four papers  |
+| `⇧⌘E`           | Export the compare grid as one JPEG                 |
+| `⌘D`            | Add or remove the film from favourites              |
+| `⌘I`            | Show or hide About this film                        |
 | Click the photo | Move the grain loupe (when it is on)                |
 
 **Help > Copy diagnostics** copies versions, your setup (Mac model, session or catalog, how the image was opened, the camera model) and timings for bug reports. File names and paths are left out, also from error messages. Remove the camera line before sending if you prefer.
@@ -323,6 +341,9 @@ The accuracy suite and some app tests need test raws in `test_raws/` (not in the
 - Highlights above white are clipped on the Capture One edit route. Use the raw route to keep them.
 - On the raw route, Capture One's local adjustments, curves, grading, noise reduction and lens corrections do not reach the film. No lens correction is applied on that route.
 - Zoom beyond about 1.8× shows the helper's 12-megapixel preview magnified. Use the grain loupe for a true 100% view.
+- Strength works only on photos sent with Edit With or Edit In. On the raw route and the Capture One edit route it is hidden: the engine cannot save a full-resolution original there, and the Capture One edit is a flat Linear Response export, not your look.
+- The grain loupe shows the film at full strength.
+- Diffusion uses the Black Pro-Mist family only.
 - Glare varies slightly between renders, so the same look applied twice is not guaranteed to be pixel-identical.
 
 ## Contributing and bug reports

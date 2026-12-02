@@ -37,6 +37,7 @@ struct PreviewCanvas: View {
                     .overlay(alignment: .bottomTrailing) { loupePanel }
             }
             .padding(12)
+            .onChange(of: model.gridRequest) { mode = .grid }
             .task(id: OriginalKey(image: model.original.map(ObjectIdentifier.init), ev: model.originalEV)) {
                 shownOriginal = model.original.map { Frame.exposed($0, ev: model.originalEV) }
             }
@@ -99,7 +100,7 @@ struct PreviewCanvas: View {
 
     @ViewBuilder
     private func pictures(original: CGImage, aspect: CGFloat) -> some View {
-        if let preview = model.preview {
+        if let preview = model.displayedPreview {
             switch mode {
             case .result:
                 zoomed(picture(isComparing ? original : preview, label: isComparing ? "Original" : "Film"), aspect: aspect)
@@ -111,7 +112,7 @@ struct PreviewCanvas: View {
             case .slide:
                 slide(original: original, preview: preview, aspect: aspect)
             case .grid:
-                ScrollView { CompareGrid(model: model, preview: preview) }
+                ScrollView { CompareGrid(model: model, preview: preview) { mode = .result } }
             }
         } else {
             // Until the first film render arrives there is nothing to compare against.
@@ -172,7 +173,7 @@ struct PreviewCanvas: View {
             let original = loupe.original.map { Frame.exposed($0, ev: model.originalEV) }
             let showsOriginal = isComparing && original != nil
             Image(decorative: showsOriginal ? original! : film, scale: displayScale)
-                .overlay(alignment: .topLeading) { badge(showsOriginal ? "Original 100%" : "Film 100%") }
+                .overlay(alignment: .topLeading) { badge(showsOriginal ? "Original 100%" : model.effectiveStrength < 1 ? "Film 100%, full strength" : "Film 100%") }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .shadow(radius: 6)
                 .padding(12)

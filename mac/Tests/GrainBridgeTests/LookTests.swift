@@ -86,11 +86,11 @@ final class LookTests: XCTestCase {
 
     /// The helper gets the times only when chosen; otherwise its defaults (null) stand.
     func testDevelopmentOverrides() {
-        let plain = Look(film: "ilford_hp5_plus").overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+        let plain = Look(film: "ilford_hp5_plus").overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil)
         XCTAssertNil(plain["film_render.development_time"])
         XCTAssertNil(plain["print_render.development_time"])
         let chosen = Look(film: "kodak_doublex", paper: "kodak_2302", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5)
-            .overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB")
+            .overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil)
         XCTAssertEqual(chosen["film_render.development_time"], .number(9))
         XCTAssertEqual(chosen["print_render.development_time"], .number(3.5))
         XCTAssertNil(Look(film: "kodak_doublex", filmDevelopmentMinutes: 9).meteringOverrides()["film_render.development_time"],
@@ -123,7 +123,7 @@ final class LookTests: XCTestCase {
     func testEveryOverrideExistsInHelperDefaults() throws {
         let doubleX = Look(film: "kodak_doublex", paper: "kodak_2302", filmDevelopmentMinutes: 9, printDevelopmentMinutes: 3.5)
         for look in try [Look(film: "kodak_portra_400"), Look(film: "kodak_kodachrome_64"), doubleX].map({ try $0.validated(in: catalog) }) {
-            let paths = Array(look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB").keys)
+            let paths = Array(look.overrides(lockedEV: 0, cropFraction: 1, outputSpace: "sRGB", film: nil).keys)
                 + Array(look.meteringOverrides().keys)
             for path in paths { XCTAssertTrue(catalog.defaults.contains(path: path), path) }
         }
@@ -131,7 +131,7 @@ final class LookTests: XCTestCase {
 
     func testExposureAndFormat() throws {
         let look = try Look(film: "kodak_portra_400", formatLongEdgeMM: 56, exposureEV: -0.5).validated(in: catalog)
-        let fields = look.overrides(lockedEV: 1.25, cropFraction: 0.5, outputSpace: "sRGB")
+        let fields = look.overrides(lockedEV: 1.25, cropFraction: 0.5, outputSpace: "sRGB", film: nil)
         XCTAssertEqual(fields["camera.exposure_compensation_ev"], .number(0.75))
         XCTAssertEqual(fields["camera.film_format_mm"], .number(28))
         XCTAssertEqual(fields["camera.auto_exposure"], .bool(false))
@@ -148,11 +148,51 @@ final class LookTests: XCTestCase {
         let cases = [("negative", "kodak_portra_400"), ("slide", "kodak_kodachrome_64"), ("cine", "kodak_vision3_500t")]
         for (name, film) in cases {
             let look = try Look(film: film, grainActive: false).validated(in: catalog)
-            var fields = look.overrides(lockedEV: 0.75, cropFraction: 1, outputSpace: "ProPhoto RGB")
+            var fields = look.overrides(lockedEV: 0.75, cropFraction: 1, outputSpace: "ProPhoto RGB", film: nil)
             fields["film_render.glare.active"] = .bool(false)
             fields["print_render.glare.active"] = .bool(false)
             let params = Look.params(defaults: catalog.defaults, overrides: fields)
             XCTAssertEqual(params, try fixture("parity-params-\(name)"), name)
         }
+    }
+
+    /// ⌘[ and ⌘] step through the papers a film can print on, wrapping, each at its default development.
+    func testSteppingPaperWraps() throws {
+        let portra = try XCTUnwrap(catalog.stock("kodak_portra_400"))
+        let papers = catalog.papers(for: portra).map(\.id)
+        var look = try Look(film: "kodak_portra_400").validated(in: catalog)
+        look.printDevelopmentMinutes = 2
+        let start = try XCTUnwrap(papers.firstIndex(of: try XCTUnwrap(look.paper)))
+        let next = look.steppingPaper(by: 1, in: catalog)
+        XCTAssertEqual(next.paper, papers[(start + 1) % papers.count])
+        XCTAssertNil(next.printDevelopmentMinutes)
+        XCTAssertEqual(look.steppingPaper(by: -1, in: catalog).paper, papers[(start - 1 + papers.count) % papers.count])
+        XCTAssertEqual(look.steppingPaper(by: papers.count, in: catalog).paper, look.paper)
+    }
+
+    func testSteppingPaperLeavesSlides() throws {
+        let look = try Look(film: "kodak_kodachrome_64").validated(in: catalog)
+        XCTAssertEqual(look.steppingPaper(by: 1, in: catalog), look)
+    }
+
+    func testFormatsAreTheThreeLongEdges() {
+        XCTAssertEqual(Look.formats.map(\.longEdgeMM), [36, 56, 70])
+    }
+
+    /// Compare papers: the target print first, then papers of the film's kind, cine prints last unless the film
+    /// prints on one; at most one grid's worth.
+    func testComparePapersOrder() throws {
+        let portra = try catalog.comparePapers(for: XCTUnwrap(catalog.stock("kodak_portra_400")))
+        XCTAssertEqual(portra, ["kodak_portra_endura", "fujifilm_crystal_archive_typeii", "kodak_ektacolor_edge", "kodak_endura_premier"])
+        let vision = try catalog.comparePapers(for: XCTUnwrap(catalog.stock("kodak_vision3_500t")))
+        XCTAssertEqual(vision.first, "kodak_2383")
+        XCTAssertEqual(vision.count, BridgeModel.maxSnapshots)
+        XCTAssertTrue(vision.allSatisfy { catalog.stock($0)?.isCinePrint == true })
+    }
+
+    func testComparePapersBW() throws {
+        XCTAssertEqual(try catalog.comparePapers(for: XCTUnwrap(catalog.stock("ilford_hp5_plus"))),
+                       ["ilford_mgrc_deluxe_grade2", "kodak_2302"])
+        XCTAssertEqual(try catalog.comparePapers(for: XCTUnwrap(catalog.stock("kodak_kodachrome_64"))), [], "slides print on nothing")
     }
 }

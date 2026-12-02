@@ -48,6 +48,7 @@ struct GrainBridgeApp: App {
                 }
         }
         .commands {
+            LookCommands(model: model)
             CommandGroup(replacing: .help) {
                 Button("Keyboard shortcuts", action: showKeyboardMap)
                 Button("Copy diagnostics") { Task { await model.copyDiagnostics() } }
@@ -86,6 +87,16 @@ private func showKeyboardMap() {
     \\  Hold to see the original
     ↑ ↓  Move through the film stocks (click the list first)
     Return  Apply
+    ⌘Z  ⇧⌘Z  Undo or redo a look change
+    ⌘B  Swap with the previous look
+    ⌘[  ⌘]  Previous or next paper
+    ⌘1  ⌘2  ⌘3  Film format 135, 645 / 6×6, 6×7
+    ⌘G  Grain on or off
+    ⌘P  Pin to the compare grid
+    ⇧⌘P  Compare papers
+    ⇧⌘E  Export the compare grid
+    ⌘D  Add or remove the film from favourites
+    ⌘I  Show or hide About this film
     Click the photo  Move the grain loupe (when it is on)
     """
     alert.runModal()

@@ -32,7 +32,16 @@ struct StockList: View {
                 .padding(8)
             if let catalog = model.catalog {
                 List(selection: selectedFilm(catalog)) {
-                    if query.isEmpty { PresetSection(model: model) }
+                    if query.isEmpty {
+                        PresetSection(model: model)
+                        RecentLooksSection(model: model)
+                    }
+                    let favourites = model.favourites.stocks(in: catalog)
+                    if query.isEmpty, !favourites.isEmpty {
+                        Section("Favourites") {
+                            ForEach(favourites) { film in row(film).tag(film.id) }
+                        }
+                    }
                     ForEach(Self.groups(catalog, query: query)) { group in
                         Section(group.name) {
                             ForEach(group.films) { film in row(film).tag(film.id) }
@@ -47,20 +56,21 @@ struct StockList: View {
 
     private func row(_ film: Stock) -> some View {
         HStack(spacing: 8) {
-            SwiftUI.Group {
-                if let thumbnail = model.thumbnails[film.id] {
-                    Image(decorative: thumbnail, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    Color.secondary.opacity(0.15)
-                }
-            }
-            .frame(width: 48, height: 32)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
+            ThumbnailCell(image: model.blendedThumbnails[film.id] ?? model.thumbnails[film.id])
             Text(film.name)
+            if model.favourites.contains(film.id) {
+                Image(systemName: "star.fill").font(.caption2).foregroundStyle(.secondary)
+                    .accessibilityLabel("Favourite")
+            }
             if film.source != .upstream {
                 Spacer()
                 // Not from upstream spektrafilm, so not checked against it (reference/accuracy).
                 Text(film.source.rawValue).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .contextMenu {
+            Button(model.favourites.contains(film.id) ? "Remove from favourites" : "Add to favourites") {
+                model.favourites.toggle(film.id)
             }
         }
     }
