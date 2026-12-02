@@ -131,7 +131,7 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 
 ### Choose a look
 
-- **Stock list:** click a film. Its target print paper is chosen with it; slides have no paper. Stocks not from upstream spektrafilm carry a small "Negs" or "Fotufilm" label.
+- **Stock list:** click a film. Its target print paper is chosen with it; slides have no paper. Stocks not from upstream spektrafilm carry a small "Negs" or "Fotufilm" label. Drag the list's right edge to make it wider or narrower; the width is remembered.
 - **Print paper:** any paper of the same kind (colour papers for colour films, B&W papers for B&W films).
 - **Film format:** 135, 645 or 6x6, 6x7. It sets the size of grain and halation relative to the frame.
 - **Metering:** subject (centre weighted), balanced (average) or highlights (protects bright areas). The exposure is measured once per image and metering, with upstream's own metering, and shown as a locked line.
@@ -148,7 +148,7 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 - **Slide** and **side by side** views show original and film together.
 - **Zoom** 2× and 4× renders more detail after a moment.
 - **Grain loupe:** turn it on, then click the photo to move it. It shows a 100% region with true grain size.
-- **Pin looks** and open the **compare grid**: each cell shows the image, or the loupe region, in one pinned look. Click a cell to switch to it; right-click to remove it. Pins are kept per image.
+- **Pin looks** and open the **compare grid**: each cell shows the image, or the loupe region, in one pinned look, captioned with what differs between the looks first (the paper, when comparing papers). The header counts the looks, and **Columns** sets 2, 3 or 4 per row (3 by default, remembered). Click a cell to switch to it: it gets a **Selected** badge and an outline, and **Use this paper** (or **Use this look**) keeps it and goes back to the single photo. Right-click a cell to remove it. **Done** or `Esc` leaves the grid; pins are kept per image.
 
 ### Apply
 
@@ -186,6 +186,7 @@ Every result is also added to a **Grain Bridge** album in the document, made the
 | `⌘P`            | Pin the look to the compare grid                    |
 | `⇧⌘P`           | Compare papers: pin this film on up to four papers  |
 | `⇧⌘E`           | Export the compare grid as one JPEG                 |
+| `Esc`           | Leave the compare grid                              |
 | `⌘D`            | Add or remove the film from favourites              |
 | `⌘I`            | Show or hide About this film                        |
 | Click the photo | Move the grain loupe (when it is on)                |
