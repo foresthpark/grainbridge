@@ -167,4 +167,43 @@ final class FilmCharacterTests: XCTestCase {
         XCTAssertNil(thumb.strength)
         XCTAssertEqual(thumb.character, FilmCharacter(colourSeparation: 0.5, printYShift: 5))
     }
+
+    func testTitle() {
+        var look = Look(film: "kodak_portra_400", paper: "kodak_portra_endura")
+        look.exposureEV = 0.5
+        XCTAssertEqual(look.title(in: catalog), "Kodak Portra 400 on Kodak Professional Portra Endura, +0.5 EV")
+        XCTAssertEqual(Look(film: "kodak_kodachrome_64").title(in: catalog), "Kodak Kodachrome 64")
+    }
+
+    /// Preset and recent thumbnails keep their own paper; only the effects a thumbnail can't show go.
+    func testThumbnailRuledKeepsPaperAndDevelopment() {
+        var look = Look(film: "ilford_hp5_plus", paper: "kodak_2302", formatLongEdgeMM: 70)
+        look.filmDevelopmentMinutes = 9.5
+        look.character = FilmCharacter(halation: 2, cameraFilter: "hoya_r1")
+        let ruled = look.thumbnailRuled
+        XCTAssertEqual(ruled.paper, "kodak_2302")
+        XCTAssertEqual(ruled.filmDevelopmentMinutes, 9.5)
+        XCTAssertFalse(ruled.grainActive)
+        XCTAssertEqual(ruled.formatLongEdgeMM, Look.defaultFormatLongEdgeMM)
+        XCTAssertEqual(ruled.character, FilmCharacter(cameraFilter: "hoya_r1"))
+    }
+
+    /// Grid captions lead with what differs between the cells, so a paper comparison names the paper first.
+    func testGridCaptionLeadsWithWhatDiffers() {
+        let papers = ["kodak_portra_endura", "kodak_ektacolor_edge"].map { Look(film: "kodak_portra_400", paper: $0) }
+        let caption = papers[0].gridCaption(in: catalog, among: papers)
+        XCTAssertEqual(caption.primary, "Kodak Professional Portra Endura")
+        XCTAssertEqual(caption.secondary, "Kodak Portra 400")
+
+        var brighter = papers[0]
+        brighter.exposureEV = 0.5
+        let films = [papers[0], Look(film: "kodak_ektar_100", paper: "kodak_portra_endura"), brighter]
+        let mixed = brighter.gridCaption(in: catalog, among: films)
+        XCTAssertEqual(mixed.primary, "Kodak Portra 400 · +0.5 EV")
+        XCTAssertEqual(mixed.secondary, "Kodak Professional Portra Endura")
+
+        let alone = papers[0].gridCaption(in: catalog, among: [papers[0]])
+        XCTAssertEqual(alone.primary, "Kodak Portra 400", "nothing to compare: the film leads")
+        XCTAssertEqual(alone.secondary, "Kodak Professional Portra Endura")
+    }
 }

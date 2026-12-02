@@ -6,10 +6,10 @@ import XCTest
 
 /// A handed TIFF written, opened again and given another look, against the real helper and without a host.
 @MainActor
-final class ReeditTests: XCTestCase {
+final class ReeditTests: XCTestCase, HandedPhotoTests {
     private let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
-    private var directory: URL!
-    private var defaults: UserDefaults!
+    var directory: URL!
+    var defaults: UserDefaults!
     private static let suiteName = "grain-bridge-reedit-tests"
 
     override func setUpWithError() throws {
@@ -152,13 +152,6 @@ final class ReeditTests: XCTestCase {
         return (target, original)
     }
 
-    private func startedModel() async -> BridgeModel {
-        let model = BridgeModel(defaults: defaults, records: RenderRecords(file: directory.appendingPathComponent("records/renders.json")))
-        model.isCaptureOneRunning = { false }
-        await model.start()
-        return model
-    }
-
     /// Full strength is today's Apply: no blend runs.
     func testFullStrengthSkipsTheBlend() async throws {
         let model = await startedModel()
@@ -203,14 +196,6 @@ final class ReeditTests: XCTestCase {
         XCTAssertNotNil(model.timings["Apply grain-free render"])
         XCTAssertNoThrow(try HandedTIFF.open(target))
         XCTAssertGreaterThan(try meanDifference(target, original), 1.0 / 255, "the film is in it")
-    }
-
-    private func openedHanded(_ model: BridgeModel, look: Look, width: Int = 600, height: Int = 400) async throws {
-        let target = directory.appendingPathComponent("preview-\(UUID().uuidString)-Edit.tif")
-        try writeProPhotoTIFF(to: target, width: width, height: height)
-        model.look = look
-        await model.openHandedFile(target)
-        XCTAssertNil(model.errorMessage)
     }
 
     func testDisplayedPreviewIsPreviewAtFullStrength() async throws {
@@ -350,34 +335,6 @@ final class ReeditTests: XCTestCase {
         try writeProPhotoTIFF(to: target)
         await model.openHandedFile(target)
         XCTAssertEqual(model.effectiveStrength, 0.5)
-    }
-
-    private func writeProPhotoTIFF(to url: URL, width: Int = 600, height: Int = 400) throws {
-        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.rommrgb))
-        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 16, bytesPerRow: 0,
-                                              space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-                                                  | CGBitmapInfo.byteOrder16Little.rawValue))
-        let colors = [CGColor(red: 0.05, green: 0.1, blue: 0.3, alpha: 1), CGColor(red: 0.9, green: 0.7, blue: 0.5, alpha: 1)]
-        let gradient = try XCTUnwrap(CGGradient(colorsSpace: space, colors: colors as CFArray, locations: nil))
-        context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: width, y: height), options: [])
-        // Redraw as three channels: ImageIO keeps a skipped fourth channel, and a handed TIFF must be RGB without one.
-        let rgba = try XCTUnwrap(context.makeImage())
-        let data = try XCTUnwrap(rgba.dataProvider?.data) as Data
-        var rgb = Data(capacity: width * height * 6)
-        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-            for row in 0..<height {
-                let line = raw.baseAddress!.advanced(by: row * rgba.bytesPerRow)
-                for x in 0..<width { rgb.append(UnsafeRawBufferPointer(start: line.advanced(by: x * 8), count: 6).bindMemory(to: UInt8.self)) }
-            }
-        }
-        let image = try XCTUnwrap(CGImage(width: width, height: height, bitsPerComponent: 16, bitsPerPixel: 48,
-                                          bytesPerRow: width * 6, space: space,
-                                          bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue).union(.byteOrder16Little),
-                                          provider: try XCTUnwrap(CGDataProvider(data: rgb as CFData)), decode: nil,
-                                          shouldInterpolate: false, intent: .defaultIntent))
-        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.tiff" as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, image, nil)
-        XCTAssertTrue(CGImageDestinationFinalize(destination))
     }
 
     /// Mean absolute difference of two same-sized images, 0 to 1, after drawing both into one 8-bit sRGB buffer.

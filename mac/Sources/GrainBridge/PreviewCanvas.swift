@@ -37,6 +37,7 @@ struct PreviewCanvas: View {
                     .overlay(alignment: .bottomTrailing) { loupePanel }
             }
             .padding(12)
+            .onChange(of: model.gridRequest) { mode = .grid }
             .task(id: OriginalKey(image: model.original.map(ObjectIdentifier.init), ev: model.originalEV)) {
                 shownOriginal = model.original.map { Frame.exposed($0, ev: model.originalEV) }
             }
@@ -111,7 +112,7 @@ struct PreviewCanvas: View {
             case .slide:
                 slide(original: original, preview: preview, aspect: aspect)
             case .grid:
-                ScrollView { CompareGrid(model: model, preview: preview) }
+                ScrollView { CompareGrid(model: model, preview: preview) { mode = .result } }
             }
         } else {
             // Until the first film render arrives there is nothing to compare against.

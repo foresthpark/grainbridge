@@ -155,4 +155,44 @@ final class LookTests: XCTestCase {
             XCTAssertEqual(params, try fixture("parity-params-\(name)"), name)
         }
     }
+
+    /// ⌘[ and ⌘] step through the papers a film can print on, wrapping, each at its default development.
+    func testSteppingPaperWraps() throws {
+        let portra = try XCTUnwrap(catalog.stock("kodak_portra_400"))
+        let papers = catalog.papers(for: portra).map(\.id)
+        var look = try Look(film: "kodak_portra_400").validated(in: catalog)
+        look.printDevelopmentMinutes = 2
+        let start = try XCTUnwrap(papers.firstIndex(of: try XCTUnwrap(look.paper)))
+        let next = look.steppingPaper(by: 1, in: catalog)
+        XCTAssertEqual(next.paper, papers[(start + 1) % papers.count])
+        XCTAssertNil(next.printDevelopmentMinutes)
+        XCTAssertEqual(look.steppingPaper(by: -1, in: catalog).paper, papers[(start - 1 + papers.count) % papers.count])
+        XCTAssertEqual(look.steppingPaper(by: papers.count, in: catalog).paper, look.paper)
+    }
+
+    func testSteppingPaperLeavesSlides() throws {
+        let look = try Look(film: "kodak_kodachrome_64").validated(in: catalog)
+        XCTAssertEqual(look.steppingPaper(by: 1, in: catalog), look)
+    }
+
+    func testFormatsAreTheThreeLongEdges() {
+        XCTAssertEqual(Look.formats, [36, 56, 70])
+    }
+
+    /// Compare papers: the target print first, then papers of the film's kind, cine prints last unless the film
+    /// prints on one; at most one grid's worth.
+    func testComparePapersOrder() throws {
+        let portra = try catalog.comparePapers(for: XCTUnwrap(catalog.stock("kodak_portra_400")))
+        XCTAssertEqual(portra, ["kodak_portra_endura", "fujifilm_crystal_archive_typeii", "kodak_ektacolor_edge", "kodak_endura_premier"])
+        let vision = try catalog.comparePapers(for: XCTUnwrap(catalog.stock("kodak_vision3_500t")))
+        XCTAssertEqual(vision.first, "kodak_2383")
+        XCTAssertEqual(vision.count, BridgeModel.maxSnapshots)
+        XCTAssertTrue(vision.allSatisfy { catalog.stock($0)?.isCinePrint == true })
+    }
+
+    func testComparePapersBW() throws {
+        XCTAssertEqual(try catalog.comparePapers(for: XCTUnwrap(catalog.stock("ilford_hp5_plus"))),
+                       ["ilford_mgrc_deluxe_grade2", "kodak_2302"])
+        XCTAssertEqual(try catalog.comparePapers(for: XCTUnwrap(catalog.stock("kodak_kodachrome_64"))), [], "slides print on nothing")
+    }
 }

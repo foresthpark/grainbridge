@@ -27,6 +27,25 @@ extension BridgeModel {
         await renderSnapshotLoupes()
     }
 
+    /// Replaces the grid with this look on each of its film's compare papers, at each paper's default development,
+    /// and asks the canvas to show the grid.
+    func compareAllPapers() async {
+        guard image != nil, let catalog, let film = catalog.stock(look.film) else { return }
+        let papers = catalog.comparePapers(for: film, limit: Self.maxSnapshots)
+        guard !papers.isEmpty else { return }
+        snapshots = papers.map { paper in
+            var pinned = look
+            pinned.paper = paper
+            pinned.printDevelopmentMinutes = nil
+            return Snapshot(look: pinned)
+        }
+        saveSnapshots()
+        gridRequest += 1
+        status = "Replaced the grid with \(papers.count) papers."
+        for snapshot in snapshots { await renderSnapshot(snapshot.id) }
+        await renderSnapshotLoupes()
+    }
+
     func removeSnapshot(_ snapshot: Snapshot) {
         snapshots.removeAll { $0.id == snapshot.id }
         saveSnapshots()

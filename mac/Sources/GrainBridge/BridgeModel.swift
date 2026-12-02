@@ -60,6 +60,22 @@ final class BridgeModel {
     var settledPreviewLook: Look?
     /// The preview as shown, strength included; remade by `updateDisplayedPreview` (Strength.swift).
     var displayedPreview: CGImage?
+    /// Bumped to make the canvas show the compare grid (Compare papers).
+    var gridRequest = 0
+    /// "About this film" is open in the right column (StockInfo.swift).
+    var isShowingFilmInfo = false
+    /// The last looks applied (RecentLooks.swift).
+    var recentLooks: RecentLooks
+    /// Preset and recent looks rendered small on the open photo, by their thumbnail-ruled look (LookThumbnails.swift).
+    var lookThumbnails: [Look: CGImage] = [:]
+    /// Starred films, first in the stock list (Favourites.swift).
+    var favourites: Favourites
+    /// Recent settled previews of the open photo (PreviewCache.swift).
+    var previewCache = PreviewCache()
+    /// Counts preview requests, so a render that finishes after a newer request (say a cache hit) doesn't replace it.
+    private var previewGeneration = 0
+    /// Settled looks of the open photo, for undo, redo and A/B swap (LookHistory.swift).
+    var history = LookHistory(start: Look(film: BridgeModel.defaultFilm))
     /// Thumbnails at the current strength, by film id; empty at full strength (Strength.swift).
     var blendedThumbnails: [String: CGImage] = [:]
     var isOpening = false
@@ -121,6 +137,8 @@ final class BridgeModel {
         self.defaults = defaults
         self.records = records
         presetStore = presets
+        favourites = Favourites(defaults: defaults)
+        recentLooks = RecentLooks(defaults: defaults)
     }
 
     /// A handed TIFF's Before is the host's edit exactly as the host shows it, so it gets no metering EV.
@@ -245,6 +263,7 @@ final class BridgeModel {
         image?.whiteBalance = balance
         image?.whiteBalanceNote = note
         original = frame
+        previewCache.clear()
     }
 
     /// The handed TIFF as Apply left it, so the next Apply knows the host has not changed it since.
@@ -287,6 +306,7 @@ final class BridgeModel {
         original = try loadFrame(reply)
         settledPreviewLook = nil
         previewWithoutGrain = nil
+        previewCache.clear()
         let previewLongEdge = Double(max(reply["width"].int, reply["height"].int))
         // The reply is the capped preview frame; the file's header has the full size.
         let size = displaySize(of: input) ?? (reply["width"].int, reply["height"].int)
@@ -295,6 +315,7 @@ final class BridgeModel {
                           width: size.width, height: size.height, previewLongEdge: previewLongEdge, handedTIFF: handed)
         if source == .raw, let neutral = original { await matchWhiteBalance(neutral: neutral, reference: reference) }
         try await lockExposure()
+        history = LookHistory(start: look)
         await renderPreview()
         await renderGrainFreePreview()
         await loadSnapshots()
@@ -312,8 +333,15 @@ final class BridgeModel {
         do { look = try look.validated(in: catalog) } catch { errorMessage = error.localizedDescription; return }
         look.save(to: defaults)
         guard image != nil else { return }
+        // A batch sets the look per item and puts it back; those are not steps to undo.
+        if !isDragging, !isBatchRunning { history.record(look) }
         do { try await lockExposure() } catch { errorMessage = error.localizedDescription; return }
-        if look.withoutStrength != settledPreviewLook { await renderPreview(isDragging: isDragging) }
+        if look.withoutStrength != settledPreviewLook {
+            await renderPreview(isDragging: isDragging)
+        } else {
+            // Back to the look on screen: a render still running for another look must not replace it.
+            previewGeneration += 1
+        }
         updateDisplayedPreview(isDragging: isDragging)
         if !isDragging {
             updateBlendedThumbnails()
@@ -351,18 +379,31 @@ final class BridgeModel {
 
     private func renderPreview(isDragging: Bool = false) async {
         guard let current = image, let engine, current.lockedEV[look.metering] != nil else { return }
+        previewGeneration += 1
+        let generation = previewGeneration
         isRendering = true
         defer { isRendering = false }
         var command = renderCommand(look: look, image: current, outputSpace: "sRGB")
         // The look may change while this renders; only the one sent counts as on screen.
         let rendered = look.withoutStrength
+        let cacheKey = PreviewCache.Key(look: rendered, zoom: zoom, lockedEV: current.lockedEV[look.metering] ?? 0)
+        if !isDragging, let cached = previewCache.frame(for: cacheKey) {
+            preview = cached
+            settledPreviewLook = rendered
+            updateDisplayedPreview()
+            await renderLoupe()
+            return
+        }
         let target = isDragging ? Self.dragLongEdge : Self.settledLongEdge * zoom
         if target < current.previewLongEdge { command["interactive_scale"] = .number(target / current.previewLongEdge) }
         do {
             let started = ContinuousClock.now
             guard let (_, reply) = try await engine.latestRequest(command) else { return }
             timings[isDragging ? "Preview while dragging" : "Preview settled"] = ContinuousClock.now - started
-            preview = try loadFrame(reply, path: command["preview_path"]!.string)
+            let frame = try loadFrame(reply, path: command["preview_path"]!.string)
+            if !isDragging { previewCache.store(frame, for: cacheKey) }
+            guard generation == previewGeneration else { return }
+            preview = frame
             settledPreviewLook = isDragging ? nil : rendered
             updateDisplayedPreview()
             backend = reply["backend"].string

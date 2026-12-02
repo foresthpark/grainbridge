@@ -17,7 +17,7 @@ struct PresetSection: View {
             }
             ForEach(model.presets) { preset in
                 let problem = model.presetProblem(preset)
-                Button(preset.name) { model.applyPreset(preset) }
+                Button { model.applyPreset(preset) } label: { LookRow(model: model, look: preset.look, title: preset.name) }
                     .buttonStyle(.plain)
                     .foregroundStyle(problem == nil ? .primary : .secondary)
                     .disabled(problem != nil)

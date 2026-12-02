@@ -76,6 +76,24 @@ Run these on the throwaway documents only (`c1-spike` session, `c1-spike-catalog
 - [ ] Capture One **Edit With**: drag Strength. The preview follows instantly and sharpens when you let go. Thumbnails follow it. The loupe badge says full strength.
 - [ ] Open a raw from the Scripts menu with a preset that has strength: no Strength slider; a note says it applies only to Edit With and Edit In.
 
+## Compare and workflow
+
+- [ ] Change film, then ⌘Z: the previous film comes back; ⇧⌘Z goes forward. Type in the stock search, then ⌘Z: the typing is undone. Then move a slider and ⌘Z again: the look is undone (the search field keeps focus but has nothing left to undo). Check that "Turn grain on/off" and the favourite item retitle as you change them.
+- [ ] ⌘B swaps between the last two looks; again swaps back.
+- [ ] ⌘[ and ⌘] step through papers; ⌘1, ⌘2, ⌘3 set the format; ⌘G toggles grain; ⌘P pins the look. File has no Print item.
+- [ ] Right-click a stock, **Add to favourites**: it appears under Favourites at the top with a star; ⌘D toggles the current film. Quit and reopen: still there.
+- [ ] Click a pinned paper: it shows "Selected" and a **Use this paper** button top right ("Use this look" when comparing films). The button goes back to the single photo with that paper in use.
+- [ ] In the compare grid, **Done** (or Esc) goes back to the single photo; the pins stay pinned and the grid comes back with the Compare grid button.
+- [ ] With looks pinned, the grid header says "Comparing N looks: current and M pinned". Columns 2, 3, 4 change the layout (3 by default) and are kept after a relaunch; Export grid uses the same columns.
+- [ ] In the compare grid, each caption names the paper first when comparing papers. The pin in use shows "Selected" with a check and an accent outline; hovering another pin outlines it grey; clicking it moves "Selected" there.
+- [ ] Portra 400: **Compare papers** (or ⇧⌘P) replaces the grid with four papers, Endura first, and switches to Compare grid. HP5 Plus gives two. Slides show no button.
+- [ ] Click between two stocks you just viewed: the second click shows the preview at once, with no "Rendering".
+- [ ] Apply a look, then open another photo: it is under **Recent** with a thumbnail; clicking it sets the look. Presets show thumbnails too.
+- [ ] With looks pinned, **Export grid…** (or ⇧⌘E) saves a JPEG with each look and its name; it matches the grid, strength included.
+- [ ] ⌘I opens **About this film**: type, profile source, datasheet line, print, development, grain and (B&W) filter factors.
+
+- [ ] The title bar reads "Grain Bridge" and the version. Drag the divider right of the stock list: the cursor changes, the list widens up to 480 px and the photo keeps at least 400 px. Quit and reopen: the width is kept.
+
 ## Help and About
 
 - [ ] **Help > Copy diagnostics**, then paste. It lists versions, Mac model, session or catalog, how the image was opened, the camera and timings, with no file names or paths (also not in the last error).

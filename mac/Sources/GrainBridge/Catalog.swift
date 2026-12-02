@@ -23,6 +23,8 @@ struct Stock: Equatable, Identifiable {
     var rmsGranularity: [Double]? = nil
     /// Stops each camera filter costs on this film (B&W films only), keyed by the filter's catalog key.
     var colorFilterStops: [String: Double] = [:]
+    /// The profile was built from the manufacturer's datasheet.
+    var hasManufacturerData = false
 
     /// Whether the user can choose how long it develops.
     var hasDevelopmentChoice: Bool { developmentTimes.count > 1 }
@@ -54,7 +56,8 @@ struct Catalog {
                          developmentTimes: profile["development_times"].array.map(\.double),
                          rmsGranularity: profile["grain"]["rms_granularity"] == .null ? nil
                              : profile["grain"]["rms_granularity"].array.map(\.double),
-                         colorFilterStops: profile["color_filter_stops"].object.mapValues(\.double))
+                         colorFilterStops: profile["color_filter_stops"].object.mapValues(\.double),
+                         hasManufacturerData: profile["manufacturer_data"].bool)
         }
         colorFilters = json["color_filters"].array.map {
             CameraFilter(id: $0["key"].string, name: $0["name"].string, glass: $0["glass"].string, colourHex: $0["colour"].string)
@@ -68,6 +71,16 @@ struct Catalog {
 
     /// Papers a film can print on: B&W papers for B&W films, colour papers for colour films.
     func papers(for film: Stock) -> [Stock] { papers.filter { $0.isBW == film.isBW } }
+
+    /// Papers for "Compare papers": the film's target print first, then the rest of its kind in catalog order, cine
+    /// prints last unless the film prints on one. At most one compare grid's worth; none for slides.
+    func comparePapers(for film: Stock, limit: Int = 4) -> [String] {
+        guard let first = defaultPaper(for: film) else { return [] }
+        let printsOnCine = stock(first)?.isCinePrint == true
+        let others = papers(for: film).filter { $0.id != first }
+        let ordered = others.filter { $0.isCinePrint == printsOnCine } + others.filter { $0.isCinePrint != printsOnCine }
+        return Array(([first] + ordered.map(\.id)).prefix(limit))
+    }
 
     /// The paper a film starts on: none for slides, else its target print. A negative without one
     /// (Kodak Double-X) gets a paper of its kind, a cine print first.

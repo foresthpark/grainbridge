@@ -42,6 +42,8 @@ extension BridgeModel {
                 try await blendStrength(strength, into: rendered, look: look, image: image, space: space,
                                         saveOptions: saveOptions, bitDepth: handed.bitDepth)
             }
+            // The render is saved: the look counts as applied, whatever placing it in Capture One does next.
+            recentLooks.add(look)
             if let handed = self.image?.handedTIFF {
                 await writeBack(rendered, into: handed, snapshot: image.input) { id, preFilm, revision in
                     RenderRecord(output: handed.target.path, source: handed.target.path, sourceVariant: image.name, look: look,
@@ -49,6 +51,7 @@ extension BridgeModel {
                                  engine: RenderRecords.currentEngine, created: Date(), developedFrom: image.source,
                                  id: id, preFilm: preFilm.path, handedRevision: revision)
                 }
+                await renderLookThumbnails()
                 return
             }
             // A catalog import takes Capture One about 12 s for 40 MP (2026-11-25 timings), so it runs on its own.
@@ -63,6 +66,7 @@ extension BridgeModel {
             // A raw renders the whole frame: the source's Capture One crop goes onto the result, still adjustable.
             let crop = image.source == .raw ? current.cropRect.flatMap { $0.isFullFrame ? nil : $0 } : nil
             placing = Task { await place(rendered, for: current, film: look.film, crop: crop, record: record) }
+            await renderLookThumbnails()
         } catch {
             status = nil
             errorMessage = error.localizedDescription

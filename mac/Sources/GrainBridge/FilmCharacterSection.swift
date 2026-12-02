@@ -62,16 +62,10 @@ struct FilmCharacterSection: View {
                 character[keyPath: field] = newValue
                 model.look.character = character
             })
-        return LabeledContent {
-            Slider(value: value, in: range, step: step) { isEditing in
-                isDragging = isEditing
-                if !isEditing { Task { await model.lookChanged() } }
-            }
-            Text(format(value.wrappedValue))
-                .monospacedDigit()
-                .frame(width: 56, alignment: .trailing)
-        } label: {
-            Text(label).onTapGesture(count: 2) { model.look.character?[keyPath: field] = nil }
+        return InspectorSlider(title: label, value: value, range: range, step: step, format: format,
+                               reset: { model.look.character?[keyPath: field] = nil }) { isEditing in
+            isDragging = isEditing
+            if !isEditing { Task { await model.lookChanged() } }
         }
         .help("\(help) Double-click the name to reset.")
     }

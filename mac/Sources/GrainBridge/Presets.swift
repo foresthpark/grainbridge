@@ -151,6 +151,7 @@ extension BridgeModel {
         presets = presetStore.all()
         let store = presetStore, usable = presets.filter { presetProblem($0) == nil }
         Task.detached { store.syncScripts(usable) }
+        Task { await renderLookThumbnails() }
     }
 
     /// Quick apply: the preset on every selected image, without touching the window's look afterwards.
@@ -160,6 +161,8 @@ extension BridgeModel {
         let previous = look
         await runBatch(look: preset.look, policy: .perImage)
         look = previous
+        // Quick apply is not a look change in this window: the last photo's history starts from the look put back.
+        if image != nil { history = LookHistory(start: previous) }
     }
 
     /// grainbridge://apply?preset=<id>, from a preset's entry in Capture One's Scripts menu.

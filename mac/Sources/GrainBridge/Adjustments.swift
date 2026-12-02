@@ -9,7 +9,7 @@ struct Adjustments: View {
     @State private var presetName = ""
 
     /// Long edge of the film frame in mm. 645 and 6×6 share a long edge in the engine.
-    private static let formats: [(label: String, longEdgeMM: Double)] = [("135", 36), ("645 / 6×6", 56), ("6×7", 70)]
+    private static let formats = zip(["135", "645 / 6×6", "6×7"], Look.formats).map { (label: $0, longEdgeMM: $1) }
     private static let exposureRangeEV = -2.0...2.0
 
     var body: some View {
@@ -40,6 +40,10 @@ struct Adjustments: View {
                     ForEach(catalog.papers(for: film)) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
+            if model.look.paper != nil, model.image != nil {
+                Button("Compare papers") { Task { await model.compareAllPapers() } }
+                    .help("Pin this film on up to four papers in the compare grid, replacing what is pinned (⇧⌘P)")
+            }
             developmentControls
 
             Picker("Film format", selection: $model.look.formatLongEdgeMM) {
@@ -64,19 +68,15 @@ struct Adjustments: View {
                     .help("Measured once per image and metering, so every stock and every Apply uses the same exposure")
             }
 
-            LabeledContent("Exposure") {
-                Slider(value: $model.look.exposureEV, in: Self.exposureRangeEV, step: 0.1) { isEditing in
-                    isDragging = isEditing
-                    if !isEditing { Task { await model.lookChanged() } }
-                }
-                Text(String(format: "%+.1f EV", model.look.exposureEV))
-                    .monospacedDigit()
-                    .frame(width: 56, alignment: .trailing)
-            }
+            InspectorSlider(title: "Exposure", value: $model.look.exposureEV, range: Self.exposureRangeEV, step: 0.1,
+                            format: { String(format: "%+.1f EV", $0) }, reset: { model.look.exposureEV = 0 },
+                            onEditingChanged: settle)
+                .help("Adds to the locked exposure. Double-click the name to reset.")
 
             Toggle("Grain", isOn: $model.look.grainActive)
 
             FilmCharacterSection(model: model, isDragging: $isDragging)
+            FilmInfoSection(model: model)
 
             Button("Save as preset") {
                 presetName = model.catalog?.stock(model.look.film)?.name ?? ""
@@ -94,21 +94,19 @@ struct Adjustments: View {
         }
     }
 
+    /// While a slider moves, previews render small; letting go renders the settled look.
+    private func settle(_ isEditing: Bool) {
+        isDragging = isEditing
+        if !isEditing { Task { await model.lookChanged() } }
+    }
+
     /// Strength mixes the film with the photo as the editor handed it over, so it exists only for Edit With and Edit In.
     @ViewBuilder private var strengthControl: some View {
         let strength = Binding(get: { model.look.strength ?? 1 }, set: { model.look.strength = $0 })
         if model.image?.handedTIFF != nil {
-            LabeledContent {
-                Slider(value: strength, in: Look.strengthRange, step: 0.01) { isEditing in
-                    isDragging = isEditing
-                    if !isEditing { Task { await model.lookChanged() } }
-                }
-                Text("\(Int((strength.wrappedValue * 100).rounded()))%")
-                    .monospacedDigit()
-                    .frame(width: 56, alignment: .trailing)
-            } label: {
-                Text("Strength").onTapGesture(count: 2) { model.look.strength = nil }
-            }
+            InspectorSlider(title: "Strength", value: strength, range: Look.strengthRange, step: 0.01,
+                            format: { "\(Int(($0 * 100).rounded()))%" }, reset: { model.look.strength = nil },
+                            onEditingChanged: settle)
             .help("How much of the film look goes over your edit. Grain stays at full strength. Double-click the name to reset.")
         } else if model.image != nil, let saved = model.look.strength, saved < 1 {
             Text("Strength \(Int((saved * 100).rounded()))% is saved but only applies to photos sent with Edit With or Edit In.")

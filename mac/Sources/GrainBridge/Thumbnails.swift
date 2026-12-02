@@ -26,6 +26,7 @@ extension BridgeModel {
         let selected = catalog.stock(look.film).map { thumbnailLook(for: $0, in: catalog) }
         let development = [selected?.filmDevelopmentMinutes, selected?.printDevelopmentMinutes]
         if key == thumbnailKey {
+            await renderLookThumbnails()
             guard development != thumbnailDevelopment, let film = catalog.stock(look.film) else { return }
             thumbnailDevelopment = development
             _ = await renderThumbnail(film, catalog: catalog, image: current, engine: engine, key: key)
@@ -33,23 +34,20 @@ extension BridgeModel {
         }
         thumbnailKey = key
         thumbnailDevelopment = development
+        lookThumbnails = [:]
         for film in catalog.films {
             guard thumbnailKey == key, await renderThumbnail(film, catalog: catalog, image: current, engine: engine, key: key)
             else { return }
         }
+        await renderLookThumbnails()
     }
 
     /// The look a film's thumbnail shows: its target print, and the chosen development only for the selected film
     /// (the print's only while the thumbnail's paper is the chosen one).
     func thumbnailLook(for film: Stock, in catalog: Catalog) -> Look {
-        var filmLook = film.id == look.film ? look : look.atDefaultDevelopment
+        var filmLook = (film.id == look.film ? look : look.atDefaultDevelopment).thumbnailRuled
         filmLook.film = film.id
         filmLook.paper = catalog.defaultPaper(for: film)
-        // Only what shows at 120 px (see ThumbnailKey); grain off also renders faster.
-        filmLook.grainActive = false
-        filmLook.formatLongEdgeMM = Look.defaultFormatLongEdgeMM
-        filmLook.strength = nil
-        filmLook.character = look.character?.thumbnailVisible
         if filmLook.paper != look.paper { filmLook.printDevelopmentMinutes = nil }
         return filmLook
     }

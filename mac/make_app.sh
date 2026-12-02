@@ -6,6 +6,9 @@ cd "$(dirname "$0")"
 repo=$(cd .. && pwd)
 negs=$repo/vendor/negs
 app=build/Grain\ Bridge.app
+# release.sh sets VERSION; a dev build takes the latest release tag, so the title bar never shows a made-up number.
+VERSION=${VERSION:-$(git -C "$repo" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}
+VERSION=${VERSION:-0.0.0}
 
 swift build -c release
 rm -rf "$app"
@@ -39,8 +42,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>studio.doubletree.grainbridge</string>
 <key>CFBundleName</key><string>Grain Bridge</string>
-<key>CFBundleShortVersionString</key><string>${VERSION:-0.1.0}</string>
-<key>CFBundleVersion</key><string>${VERSION:-0.1.0}</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
 <key>CFBundleExecutable</key><string>GrainBridge</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>

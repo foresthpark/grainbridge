@@ -3,7 +3,7 @@ import Foundation
 
 /// How the starting exposure is metered (upstream's `auto_exposure_method`).
 /// "highlights" protects bright areas and makes the rest of the image darker.
-enum Metering: String, Codable, CaseIterable {
+enum Metering: String, Codable, CaseIterable, Hashable {
     case subject, balanced, highlights
 
     var upstreamMethod: String {
@@ -17,7 +17,7 @@ enum Metering: String, Codable, CaseIterable {
 
 /// Upstream's own controls beyond film, paper and exposure (IMPLEMENTATION Step 26). nil is the physical default,
 /// so a look without them renders exactly as before. Multipliers are relative to each stock's own physics.
-struct FilmCharacter: Codable, Equatable {
+struct FilmCharacter: Codable, Hashable {
     static let multiplierRange = 0.0...2.0
     static let grainAmountRange = 0.5...2.0
     static let printShiftRange = -20.0...20.0
@@ -82,7 +82,7 @@ struct FilmCharacter: Codable, Equatable {
 }
 
 /// The user's choice of film, paper and settings. Only these fields reach the engine.
-struct Look: Codable, Equatable {
+struct Look: Codable, Hashable {
     static let schema = 1
     static let exposureRangeEV = -5.0...5.0
     static let formatRangeMM = 10.0...200.0
@@ -159,6 +159,53 @@ struct Look: Codable, Equatable {
         if let printDevelopmentMinutes { fields["print_render.development_time"] = .number(printDevelopmentMinutes) }
         if let film, let character { fields.merge(character.overrides(film: film, hasPaper: paper != nil)) { $1 } }
         return fields
+    }
+
+    /// "Film on Paper, +0.5 EV": the name the compare grid, recent looks and grid export show.
+    func title(in catalog: Catalog?) -> String {
+        let filmName = catalog?.stock(film)?.name ?? film
+        let paperName = paper.flatMap { catalog?.stock($0)?.name }
+        let ev = exposureEV == 0 ? "" : String(format: ", %+.1f EV", exposureEV)
+        return [filmName, paperName].compactMap { $0 }.joined(separator: " on ") + ev
+    }
+
+    /// A compare grid caption: first what differs between the grid's looks (the paper, in a paper comparison), then
+    /// the rest on a second line. With nothing to compare, the film leads.
+    func gridCaption(in catalog: Catalog?, among looks: [Look]) -> (primary: String, secondary: String) {
+        let filmName = catalog?.stock(film)?.name ?? film
+        let paperName = paper.flatMap { catalog?.stock($0)?.name }
+        let ev = exposureEV == 0 ? nil : String(format: "%+.1f EV", exposureEV)
+        let differs = (film: Set(looks.map(\.film)).count > 1, paper: Set(looks.map(\.paper)).count > 1,
+                       ev: Set(looks.map(\.exposureEV)).count > 1)
+        var primary = [differs.film ? filmName : nil, differs.paper ? paperName : nil, differs.ev ? ev : nil].compactMap { $0 }
+        var secondary = [differs.film ? nil : filmName, differs.paper ? nil : paperName, differs.ev ? nil : ev].compactMap { $0 }
+        if primary.isEmpty { primary = [filmName]; secondary.removeAll { $0 == filmName } }
+        return (primary.joined(separator: " · "), secondary.joined(separator: " · "))
+    }
+
+    /// What a 120 px thumbnail can show: colour, not grain, glow, halation, diffusion or strength. A redraw of every
+    /// stock costs about 2.3 s of engine time, so the thumbnail key leaves those out too (Thumbnails.swift).
+    var thumbnailRuled: Look {
+        var look = self
+        look.grainActive = false
+        look.formatLongEdgeMM = Look.defaultFormatLongEdgeMM
+        look.strength = nil
+        look.character = character?.thumbnailVisible
+        return look
+    }
+
+    /// Film format long edges in mm: 135, 645 and 6×6 (same long edge), 6×7.
+    static let formats: [Double] = [36, 56, 70]
+
+    /// The next (or previous) paper this film prints on, wrapping, at its default development. Slides have none.
+    func steppingPaper(by offset: Int, in catalog: Catalog) -> Look {
+        guard let paper, let film = catalog.stock(film) else { return self }
+        let papers = catalog.papers(for: film).map(\.id)
+        guard let current = papers.firstIndex(of: paper), !papers.isEmpty else { return self }
+        var look = self
+        look.paper = papers[((current + offset) % papers.count + papers.count) % papers.count]
+        look.printDevelopmentMinutes = nil
+        return look
     }
 
     /// The look as the helper renders it: strength is Grain Bridge's blend on top.

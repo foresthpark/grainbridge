@@ -32,7 +32,16 @@ struct StockList: View {
                 .padding(8)
             if let catalog = model.catalog {
                 List(selection: selectedFilm(catalog)) {
-                    if query.isEmpty { PresetSection(model: model) }
+                    if query.isEmpty {
+                        PresetSection(model: model)
+                        RecentLooksSection(model: model)
+                    }
+                    let favourites = model.favourites.stocks(in: catalog)
+                    if query.isEmpty, !favourites.isEmpty {
+                        Section("Favourites") {
+                            ForEach(favourites) { film in row(film).tag(film.id) }
+                        }
+                    }
                     ForEach(Self.groups(catalog, query: query)) { group in
                         Section(group.name) {
                             ForEach(group.films) { film in row(film).tag(film.id) }
@@ -57,10 +66,19 @@ struct StockList: View {
             .frame(width: 48, height: 32)
             .clipShape(RoundedRectangle(cornerRadius: 3))
             Text(film.name)
+            if model.favourites.contains(film.id) {
+                Image(systemName: "star.fill").font(.caption2).foregroundStyle(.secondary)
+                    .accessibilityLabel("Favourite")
+            }
             if film.source != .upstream {
                 Spacer()
                 // Not from upstream spektrafilm, so not checked against it (reference/accuracy).
                 Text(film.source.rawValue).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .contextMenu {
+            Button(model.favourites.contains(film.id) ? "Remove from favourites" : "Add to favourites") {
+                model.favourites.toggle(film.id)
             }
         }
     }
