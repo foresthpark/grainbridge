@@ -31,9 +31,13 @@ on ensureRecipe(doc, recipeName, isProxy, exportFolder)
 		set TIFF compression of r to Uncompressed
 		-- "ProPhoto RGB" is rejected; the name Capture One accepts is "ProPhoto".
 		set color profile of r to "ProPhoto"
-		set include adjustments of r to true
+		-- Older installations may only list macOS's equivalent ROMM RGB profile.
+		if (color profile of r) is not "ProPhoto" then set color profile of r to "ROMM RGB"
+		-- Processing the variant as TIFF applies its adjustments. Older Capture One
+		-- versions do not expose a recipe property named "include adjustments".
 		set sharpening of r to disable all
-		set existing files of r to add suffix
+		-- Each export uses a new folder, so no existing-file policy is needed.
+		-- Older Capture One versions cannot compile the "existing files" setter.
 		if isProxy then
 			set scaling method of r to Long_Edge
 			set scaling unit of r to pixels
@@ -52,7 +56,8 @@ on ensureRecipe(doc, recipeName, isProxy, exportFolder)
 		if (output format of r as text) is not "TIFF" then set problems to problems & "MISMATCH " & recipeName & " format" & linefeed
 		if bits of r is not 16 then set problems to problems & "MISMATCH " & recipeName & " bits" & linefeed
 		if (TIFF compression of r as text) is not "Uncompressed" then set problems to problems & "MISMATCH " & recipeName & " compression" & linefeed
-		if (color profile of r) is not "ProPhoto" then set problems to problems & "MISMATCH " & recipeName & " profile=" & (color profile of r) & linefeed
+		set appliedProfile to color profile of r
+		if appliedProfile is not "ProPhoto" and appliedProfile is not "ROMM RGB" then set problems to problems & "MISMATCH " & recipeName & " profile=" & appliedProfile & linefeed
 		if (root folder type of r as text) is not "custom location" then set problems to problems & "MISMATCH " & recipeName & " root type=" & (root folder type of r as text) & linefeed
 		if isProxy and (primary scaling value of r) is not 2000.0 then set problems to problems & "MISMATCH " & recipeName & " scaling" & linefeed
 	end tell
