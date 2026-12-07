@@ -155,6 +155,7 @@ struct Look: Codable, Hashable {
         fields["camera.exposure_compensation_ev"] = .number(lockedEV + exposureEV + filterStops)
         fields["camera.film_format_mm"] = .number(formatLongEdgeMM * cropFraction)
         fields["film_render.grain.active"] = .bool(grainActive)
+        if let film { fields.merge(film.grainOverrides) { $1 } }
         if let filmDevelopmentMinutes { fields["film_render.development_time"] = .number(filmDevelopmentMinutes) }
         if let printDevelopmentMinutes { fields["print_render.development_time"] = .number(printDevelopmentMinutes) }
         if let film, let character { fields.merge(character.overrides(film: film, hasPaper: paper != nil)) { $1 } }

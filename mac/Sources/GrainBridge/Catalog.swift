@@ -5,6 +5,8 @@ enum StockSource: String {
     case upstream = "Upstream"
     case negs = "Negs"
     case fotufilm = "Fotufilm"
+    /// Built by Grain Bridge from a manufacturer's datasheet (`stocks/`, CLAUDE.md non-negotiable 1).
+    case grainBridge = "Grain Bridge"
 }
 
 /// One film or paper from the helper's catalog.
@@ -25,6 +27,8 @@ struct Stock: Equatable, Identifiable {
     var colorFilterStops: [String: Double] = [:]
     /// The profile was built from the manufacturer's datasheet.
     var hasManufacturerData = false
+    /// Grain fields every render sends: the helper's grain presets are compiled in, so it has none for our own stocks.
+    var grainOverrides: [String: JSONValue] = [:]
 
     /// Whether the user can choose how long it develops.
     var hasDevelopmentChoice: Bool { developmentTimes.count > 1 }
@@ -45,11 +49,14 @@ struct Catalog {
     let stocks: [Stock]
     let colorFilters: [CameraFilter]
 
-    init(_ json: JSONValue) {
+    /// `ownStocks`: Grain Bridge's own recipes by stock id (`ownStocks(in:)`); their grain replaces the helper's schema default.
+    init(_ json: JSONValue, ownStocks: [String: JSONValue] = [:]) {
         defaults = json["defaults"]
         stocks = json["profiles"].array.map { profile in
-            let source: StockSource = profile["negs_built"].bool ? .negs : profile["fotufilm"].bool ? .fotufilm : .upstream
-            return Stock(id: profile["id"].string, name: profile["name"].string,
+            let recipe = ownStocks[profile["id"].string]
+            let source: StockSource = recipe != nil ? .grainBridge
+                : profile["negs_built"].bool ? .negs : profile["fotufilm"].bool ? .fotufilm : .upstream
+            var stock = Stock(id: profile["id"].string, name: profile["name"].string,
                          isPaper: profile["paper"].bool, isSlide: profile["positive"].bool,
                          isCinePrint: profile["cine_print"].bool, isBW: profile["bw"].bool, source: source,
                          targetPrint: profile["target_print"] == .null ? nil : profile["target_print"].string,
@@ -58,10 +65,47 @@ struct Catalog {
                              : profile["grain"]["rms_granularity"].array.map(\.double),
                          colorFilterStops: profile["color_filter_stops"].object.mapValues(\.double),
                          hasManufacturerData: profile["manufacturer_data"].bool)
+            if let recipe {
+                stock.grainOverrides = Self.grainFields(recipe["grain"])
+                stock.rmsGranularity = stock.grainOverrides["film_render.grain.rms_granularity"]?.array.map(\.double)
+            }
+            return stock
         }
         colorFilters = json["color_filters"].array.map {
             CameraFilter(id: $0["key"].string, name: $0["name"].string, glass: $0["glass"].string, colourHex: $0["colour"].string)
         }
+    }
+
+    /// Where the app's own stocks are: the bundle's `stocks` folder, or `GRAINBRIDGE_STOCKS` for dev runs.
+    static var bundledStocksFolder: URL {
+        ProcessInfo.processInfo.environment["GRAINBRIDGE_STOCKS"].map(URL.init(fileURLWithPath:))
+            ?? Bundle.main.resourceURL!.appendingPathComponent("stocks")
+    }
+
+    /// Each `<stock>/recipe.json` in `folder`, by the film id it builds. None when the folder is missing.
+    static func ownStocks(in folder: URL) -> [String: JSONValue] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        var recipes: [String: JSONValue] = [:]
+        for name in names {
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent("\(name)/recipe.json")),
+                  let recipe = try? JSONDecoder().decode(JSONValue.self, from: data) else { continue }
+            recipes[recipe["film.id"].string] = recipe
+        }
+        return recipes
+    }
+
+    /// The recipe's grain as render fields. A one-value B&W figure fills the helper's three lanes.
+    private static func grainFields(_ grain: JSONValue) -> [String: JSONValue] {
+        var fields: [String: JSONValue] = [:]
+        for key in ["rms_granularity", "uniformity", "density_min"] {
+            let values = grain[key].array
+            guard !values.isEmpty else { continue }
+            fields["film_render.grain.\(key)"] = .array(values.count == 1 ? Array(repeating: values[0], count: 3) : values)
+        }
+        if case .array = grain["particle_scale_sublayers"] {
+            fields["film_render.grain.particle_scale_sublayers"] = grain["particle_scale_sublayers"]
+        }
+        return fields
     }
 
     var films: [Stock] { stocks.filter { !$0.isPaper } }

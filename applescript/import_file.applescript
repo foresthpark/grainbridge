@@ -15,12 +15,12 @@ on run argv
 		import doc source {filePath}
 		repeat 40 times
 			delay 0.5
-			repeat with im in images of (collection "All Images" of doc)
-				if (name of im) is fileName then
-					my reselect(doc, previousCollection, previousSelection)
-					return path of im
-				end if
-			end repeat
+			-- One `whose` query: looping the images costs an Apple event each (minutes in a 15k-image catalog).
+			set found to (images of collection "All Images" of doc whose name is fileName)
+			if (count of found) > 0 then
+				my reselect(doc, previousCollection, previousSelection)
+				return path of (item 1 of found)
+			end if
 		end repeat
 		my reselect(doc, previousCollection, previousSelection)
 	end tell

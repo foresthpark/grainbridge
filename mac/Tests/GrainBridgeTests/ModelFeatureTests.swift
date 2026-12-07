@@ -98,7 +98,7 @@ final class ModelFeatureTests: XCTestCase, HandedPhotoTests {
         XCTAssertEqual(model.gridRequest, request + 1)
     }
 
-    func testApplyAddsToRecent() async throws {
+    func testApplyAddsRecentLookWithThumbnail() async throws {
         let model = await startedModel()
         defer { model.stop() }
         var look = Look(film: "kodak_ektar_100")
@@ -107,6 +107,7 @@ final class ModelFeatureTests: XCTestCase, HandedPhotoTests {
         await model.apply()
         XCTAssertNil(model.errorMessage)
         XCTAssertEqual(model.recentLooks.looks.first, model.look)
+        XCTAssertNotNil(model.lookThumbnails[model.look.thumbnailRuled])
     }
 
     func testPresetAndRecentThumbnailsRender() async throws {
@@ -176,17 +177,6 @@ final class ModelFeatureTests: XCTestCase, HandedPhotoTests {
         await model.renderLookThumbnails()
         XCTAssertNotNil(model.image?.lockedEV[.highlights])
         XCTAssertNotNil(model.lookThumbnails[highlights.thumbnailRuled])
-    }
-
-    /// Review fix 4: an Apply's recent look gets its thumbnail without another change.
-    func testApplyRendersTheRecentThumbnail() async throws {
-        let model = await startedModel()
-        defer { model.stop() }
-        var look = Look(film: "kodak_ektar_100")
-        look.grainActive = false
-        try await openedHanded(model, look: look)
-        await model.apply()
-        XCTAssertNotNil(model.lookThumbnails[model.look.thumbnailRuled])
     }
 
     /// Review fix 7: no export while a pin is still rendering, so no cell goes missing.

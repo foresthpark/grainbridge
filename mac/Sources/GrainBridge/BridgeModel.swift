@@ -173,7 +173,7 @@ final class BridgeModel {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
             let engine = EngineClient(paths: try EnginePaths.locate())
             self.engine = engine
-            let catalog = Catalog(try await engine.catalog())
+            let catalog = Catalog(try await engine.catalog(), ownStocks: Catalog.ownStocks(in: Catalog.bundledStocksFolder))
             self.catalog = catalog
             reloadPresets()
             if let saved = Look.saved(from: defaults), let valid = try? saved.validated(in: catalog) { look = valid }

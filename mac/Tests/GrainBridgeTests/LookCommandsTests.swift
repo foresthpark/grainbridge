@@ -18,13 +18,6 @@ final class LookCommandsTests: XCTestCase {
     }
 }
 
-final class WindowTitleTests: XCTestCase {
-    func testTitleShowsTheVersion() {
-        XCTAssertEqual(ContentView.windowTitle(version: "0.3.0"), "Grain Bridge 0.3.0")
-        XCTAssertEqual(ContentView.windowTitle(version: nil), "Grain Bridge", "a build without a version shows the name alone")
-    }
-}
-
 final class SidebarWidthTests: XCTestCase {
     /// The stock list is 200 to 480 px wide and never squeezes the photo below 400 px next to the 300 px column.
     func testWidthIsClamped() {

@@ -131,7 +131,7 @@ Select one image in Capture One, then open it with Edit With, the Scripts menu, 
 
 ### Choose a look
 
-- **Stock list:** click a film. Its target print paper is chosen with it; slides have no paper. Stocks not from upstream spektrafilm carry a small "Negs" or "Fotufilm" label. Drag the list's right edge to make it wider or narrower; the width is remembered.
+- **Stock list:** click a film. Its target print paper is chosen with it; slides have no paper. Stocks not from upstream spektrafilm carry a small "Negs", "Fotufilm" or "Grain Bridge" label. Drag the list's right edge to make it wider or narrower; the width is remembered.
 - **Print paper:** any paper of the same kind (colour papers for colour films, B&W papers for B&W films).
 - **Film format:** 135, 645 or 6x6, 6x7. It sets the size of grain and halation relative to the frame.
 - **Metering:** subject (centre weighted), balanced (average) or highlights (protects bright areas). The exposure is measured once per image and metering, with upstream's own metering, and shown as a locked line.
@@ -222,7 +222,7 @@ It falls back to the camera's as-shot white balance, and says why, when Capture 
 
 ## Film stocks
 
-The helper ships 89 profiles, and Grain Bridge shows all of them.
+The helper ships 89 profiles, and Grain Bridge shows all of them, plus the stocks it builds itself from datasheets (`stocks/`).
 
 | Source                                                                                         | Films | Papers | Compared with upstream spektrafilm    |
 | ---------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------- |
@@ -230,6 +230,7 @@ The helper ships 89 profiles, and Grain Bridge shows all of them.
 | [Negs](https://github.com/noahhaasis/negs)-built, from manufacturers' datasheets (Noah Haasis) | 23    | 4      | No, held to the helper's own baseline |
 | [Fotufilm](https://fotufilm.com) (MUAStudio Inc.), converted for Negs                          | 29    | 0      | No, held to the helper's own baseline |
 | Negs' B&W expansion (spektrafilm-rs contributors)                                              | 1     | 1      | No, held to the helper's own baseline |
+| Grain Bridge, from manufacturers' datasheets with Negs' method (`stocks/README.md`); experimental | 1     | 0      | No, checked against the datasheet's points |
 
 All profiles are CC BY-SA 4.0. Film and manufacturer names identify the film types a profile simulates; they do not imply endorsement. `just stock-guide` writes `docs/stocks/stock-guide.html`, a guide to every stock with its data, curves and a sample render.
 

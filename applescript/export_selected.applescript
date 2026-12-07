@@ -39,18 +39,16 @@ end run
 on removeCloneAndRestoreSelection(imageId, cloneVariantId, sourceVariantId)
 	tell application "Capture One"
 		set doc to current document
-		repeat with im in images of (collection "All Images" of doc)
-			if (id of im) is imageId then
-				set matches to (variants of im whose id is cloneVariantId)
-				if (count of matches) > 0 then delete (item 1 of matches)
-				set sources to (variants of im whose id is sourceVariantId)
-				if (count of sources) > 0 then
-					try
-						select doc variant (item 1 of sources)
-					end try
-				end if
-				exit repeat
-			end if
-		end repeat
+		set found to (images of collection "All Images" of doc whose id is imageId)
+		if (count of found) is 0 then return
+		set im to item 1 of found
+		set matches to (variants of im whose id is cloneVariantId)
+		if (count of matches) > 0 then delete (item 1 of matches)
+		set sources to (variants of im whose id is sourceVariantId)
+		if (count of sources) > 0 then
+			try
+				select doc variant (item 1 of sources)
+			end try
+		end if
 	end tell
 end removeCloneAndRestoreSelection

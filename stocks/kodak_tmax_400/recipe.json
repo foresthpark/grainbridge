@@ -1,0 +1,48 @@
+{
+  "source": {
+    "document": "KODAK PROFESSIONAL T-MAX 400 Film, technical data F-4043, February 2016",
+    "url": "https://imaging.kodakalaris.com/sites/default/files/files/products/f4043_tmax_400.pdf",
+    "sha256": "9bd252fdcf37019dc4fb73f40f4d316b28b814190a333b28e7d6c339689c9171",
+    "credit": "Kodak Alaris Inc.; original manufacturer measurements and graph copyright retained"
+  },
+  "characteristic": {
+    "page": 8,
+    "frame_drawing": 10,
+    "x_range": [-4.0, 1.0],
+    "y_range": [0.0, 4.0],
+    "check_ticks": {"x": {"6": -3.0, "7": -2.0, "8": -1.0, "9": 0.0}, "y": {"3": 1.0, "4": 2.0, "5": 3.0}},
+    "curves": {"6": 11, "8": 12, "11": 13},
+    "conditions": "Daylight exposure; KODAK PROFESSIONAL Developer D-76; small tank; 20 C (68 F); diffuse visual densitometry. Curves labelled 6, 8 and 11 minutes; 8 minutes is Kodak's normal-contrast time for D-76 at 20 C (page 7 table, factor 1.0)."
+  },
+  "sensitivity": {
+    "page": 7,
+    "frame_drawing": 105,
+    "x_range": [250.0, 750.0],
+    "y_range": [0.0, 4.0],
+    "check_ticks": {"x": {"96": 300.0, "97": 350.0, "98": 400.0, "99": 450.0, "100": 500.0, "101": 550.0, "102": 600.0, "103": 650.0, "104": 700.0}, "y": {"93": 1.0, "94": 2.0, "95": 3.0}},
+    "curve_drawing": 107,
+    "conditions": "Dashed curve labelled D=1.0 greater than D-min (same criterion as the Tri-X 400 profile). D-76, 20 C, diffuse visual. Sensitivity is the reciprocal of exposure in erg/cm2; only the relative shape is used."
+  },
+  "film": {
+    "id": "kodak_tmax_400",
+    "name": "Kodak T-MAX 400 (experimental)",
+    "default_development_time": 8,
+    "base_density": 0.2,
+    "base_density_note": "Estimated asymptote just below the lowest plotted total density of the three curves; separated once from net density. Not a measured film-base spectrum. Longer development raises the toe, which stays in net density.",
+    "assumed_total_density_ceiling": 3.8,
+    "midgray_net_density": 0.75,
+    "exposure_origin_note": "As Tri-X 400 in Negs: shift source exposure so the 8 minute curve has net density 0.75 at engine log exposure zero. The same shift applies to all development times, since development changes density, not exposure.",
+    "sensitivity_note": "PCHIP of the dashed D=1.0 log-sensitivity trace; truncated beyond its last plotted point. Unmeasured-tail approximation, not proof of zero sensitivity there.",
+    "density_tolerance": 0.01
+  },
+  "grain": {
+    "rms_granularity": [10.0],
+    "rms_note": "Diffuse rms granularity 10 from F-4043 page 7 (D-76, 20 C; net diffuse density 1.00, 48 um aperture), the engine's own definition.",
+    "uniformity": [0.6],
+    "density_min": [0.01],
+    "particle_scale_sublayers": [1.0, 0.4, 0.25],
+    "class_note": "uniformity, density_min and particle_scale_sublayers are upstream's defaults.bw.negative grain preset (data/presets/grain.toml); the sheet gives no value for them."
+  },
+  "target_print": "ilford_mgrc_deluxe_grade2",
+  "sampling": {"log_exposure_min": -3.0, "log_exposure_max": 4.0, "count": 256}
+}

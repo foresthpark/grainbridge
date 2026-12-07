@@ -3,7 +3,6 @@
   "wgpu (GPU)"
  ],
  "cases": {
-  "accuracy/test_app_paths.py::test_frame_sizes": {},
   "accuracy/test_app_paths.py::test_loupe_grain_matches_full_frame[36.0]": {
    "rms_ratio": [
     0.982533,

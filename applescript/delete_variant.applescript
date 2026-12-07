@@ -8,21 +8,20 @@ on run argv
 	set sourceVariantId to item 3 of argv
 	tell application "Capture One"
 		set doc to current document
-		repeat with im in images of (collection "All Images" of doc)
-			if (id of im) is imageId then
-				if (count of variants of im) < 2 then return "ERROR: refusing to delete the only variant"
-				set matches to (variants of im whose id is cloneVariantId)
-				if (count of matches) is 0 then return "ERROR: variant not found"
-				delete (item 1 of matches)
-				set sources to (variants of im whose id is sourceVariantId)
-				if (count of sources) > 0 then
-					try
-						select doc variant (item 1 of sources)
-					end try
-				end if
-				return "ok"
-			end if
-		end repeat
-		return "ERROR: image not found"
+		-- One `whose` query: looping the images costs an Apple event each (minutes in a 15k-image catalog).
+		set found to (images of collection "All Images" of doc whose id is imageId)
+		if (count of found) is 0 then return "ERROR: image not found"
+		set im to item 1 of found
+		if (count of variants of im) < 2 then return "ERROR: refusing to delete the only variant"
+		set matches to (variants of im whose id is cloneVariantId)
+		if (count of matches) is 0 then return "ERROR: variant not found"
+		delete (item 1 of matches)
+		set sources to (variants of im whose id is sourceVariantId)
+		if (count of sources) > 0 then
+			try
+				select doc variant (item 1 of sources)
+			end try
+		end if
+		return "ok"
 	end tell
 end run

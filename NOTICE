@@ -28,6 +28,13 @@ Fotufilm profiles
   Film profiles shown in the app (labelled "Fotufilm"), colour and B&W. CC BY-SA 4.0
   (FOTUFILM_LICENSE.txt, shipped with the app, lists the profiles and the changes).
 
+Grain Bridge profiles
+  Film profiles Grain Bridge builds itself (labelled "Grain Bridge"), from manufacturers' datasheets
+  with Negs' B&W preparation (scripts/bw_expansion), used unmodified. Method and generic data from
+  spektrafilm by Andrea Volpato. CC BY-SA 4.0; each profile's metadata names its datasheet, and
+  stocks/README.md lists the assumptions. Measurement data remains the manufacturer's. No
+  endorsement by any manufacturer is claimed.
+
 rawler (GNU LGPL v2.1) and LibRaw (GNU LGPL v2.1 or CDDL 1.0)
   Raw decoding inside the Negs helper. Their licence texts ship with the app.
 

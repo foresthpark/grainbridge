@@ -19,6 +19,7 @@ extension BridgeModel {
 
         let request = UUID()
         pendingFileRequest = request
+        if isApplying || isPlacing || isBatchRunning { status = "Waiting for the last Apply to finish" }
         while isOpening || isApplying || isPlacing || isBatchRunning {
             if isPlacing, let placing { await placing.value }
             else { try? await Task.sleep(for: .milliseconds(100)) }

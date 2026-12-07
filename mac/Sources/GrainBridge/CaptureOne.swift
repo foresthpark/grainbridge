@@ -233,6 +233,9 @@ enum CaptureOne {
 
     /// Runs one script off the main thread. osascript's stderr carries harmless CFURL warnings,
     /// so it only matters when the exit code is non-zero (Phase 0f).
+    /// A script still running after this is stopped: a stuck Apple event would otherwise hang Apply or Open forever.
+    static let scriptTimeout: TimeInterval = 120
+
     static func runScript(_ name: String, _ arguments: [String] = []) async throws -> String {
         // `tell application` would launch Capture One, so a closed Capture One is reported instead.
         guard isRunning else { throw EngineError(message: "Capture One is not running. Open it, select an image, then try again.") }
@@ -244,9 +247,15 @@ enum CaptureOne {
             process.standardOutput = output
             process.standardError = errors
             try process.run()
+            let stopIfStuck = DispatchWorkItem { if process.isRunning { process.terminate() } }
+            DispatchQueue.global().asyncAfter(deadline: .now() + scriptTimeout, execute: stopIfStuck)
             let stdout = output.fileHandleForReading.readDataToEndOfFile()
             let stderr = errors.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
+            stopIfStuck.cancel()
+            if process.terminationReason == .uncaughtSignal {
+                throw EngineError(message: "Capture One did not answer script \(name) within \(Int(scriptTimeout)) seconds.")
+            }
             guard process.terminationStatus == 0 else {
                 let message = String(decoding: stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
                 if message.contains("-1743") || message.contains("not allowed") {

@@ -18,6 +18,18 @@ cp "$negs/target/release/spektrafilm-native" "$app/Contents/MacOS/spektrafilm-na
 # ponytail: only the folders the helper reads; borders and profile sources are unused (70 MB).
 cp -R "$negs/data/profiles" "$negs/data/luts" "$negs/data/filters" "$negs"/data/*LICENSE*.txt \
     "$app/Contents/Resources/negs-data/"
+# Grain Bridge's own datasheet stocks (stocks/README.md): the profile goes next to Negs', the recipe (its grain,
+# which the helper has no preset for) to Resources/stocks. Never replace a Negs or upstream profile.
+for recipe in "$repo"/stocks/*/recipe.json; do
+    [ -e "$recipe" ] || continue
+    folder=$(dirname "$recipe"); stock=$(basename "$folder")
+    if [ -e "$negs/data/profiles/$stock.json" ]; then
+        echo "stocks/$stock would replace a Negs or upstream profile of the same name" >&2; exit 1
+    fi
+    cp "$folder/$stock.json" "$app/Contents/Resources/negs-data/profiles/"
+    mkdir -p "$app/Contents/Resources/stocks/$stock"
+    cp "$recipe" "$app/Contents/Resources/stocks/$stock/"
+done
 cp -R "$repo/applescript" "$app/Contents/Resources/applescript"
 # The Capture One Scripts menu entries, which the app installs on launch (PresetStore.installOpenEntries).
 mkdir -p "$app/Contents/Resources/capture-one"

@@ -16,15 +16,10 @@ final class FavouritesTests: XCTestCase {
 
     override func tearDown() { defaults.removePersistentDomain(forName: Self.suiteName) }
 
-    func testTogglePersistsAcrossInstances() {
+    func testAddingAndRemovingAFavouritePersists() {
         var favourites = Favourites(defaults: defaults)
         favourites.toggle("kodak_portra_400")
         XCTAssertTrue(Favourites(defaults: defaults).contains("kodak_portra_400"))
-    }
-
-    func testToggleTwiceRemoves() {
-        var favourites = Favourites(defaults: defaults)
-        favourites.toggle("kodak_portra_400")
         favourites.toggle("kodak_portra_400")
         XCTAssertFalse(favourites.contains("kodak_portra_400"))
         XCTAssertEqual(Favourites(defaults: defaults).ids, [])

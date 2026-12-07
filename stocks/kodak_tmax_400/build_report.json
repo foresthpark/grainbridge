@@ -1,0 +1,31 @@
+{
+  "characteristic_worst_tick_error": 0.0001654384142787957,
+  "sensitivity_worst_tick_error": 0.00016795512673223323,
+  "exposure_origin": -1.4242730326185258,
+  "curves": {
+    "6min": {
+      "max_source_density_error": 0.0073261042985540425,
+      "minimum_sampled_net_density": 0.003650229519555681
+    },
+    "8min": {
+      "max_source_density_error": 0.008654062387073724,
+      "minimum_sampled_net_density": 0.003452301930684243
+    },
+    "11min": {
+      "max_source_density_error": 0.006991218175569802,
+      "minimum_sampled_net_density": 0.022239260627746754
+    }
+  },
+  "sensitivity_log_shift": -2.746250709218945,
+  "sensitivity_range_nm": [
+    385,
+    635
+  ],
+  "profile_sha256": "154183cea1c809ba26424232c0827ce1562a11f04e4ea9a32fc857b62e5007e9",
+  "source_points_sha256": {
+    "d76-11min.csv": "83549f69bd74135cd2881bc973fc15c41b908780e3452b0ffad88582977316ab",
+    "d76-6min.csv": "0e6b2bd37a4ac56f60722d0b6be21ef965026b38f1dcb65bdaae91e41c8a03f3",
+    "d76-8min.csv": "e95712781022280f6b723c1f05547dc27eccc3978ea530a6e229bffcdd613354",
+    "sensitivity-d1.csv": "22eeb78c48607d658c0b749ef7c9aca6ca8ed33056c529db558bb12c6e3111a8"
+  }
+}

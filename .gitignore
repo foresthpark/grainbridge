@@ -68,3 +68,6 @@ mac/build/
 vendor
 # Datasheet PDFs for the extractor (manufacturers own them; never committed)
 reference/datasheets/.pdf-cache/
+
+# Reflectance datasets for stock builds (public sources, fetched locally; stocks/README.md)
+stocks/.corpus/

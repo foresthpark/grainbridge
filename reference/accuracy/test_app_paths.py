@@ -92,23 +92,13 @@ def preview_long_edge(helper, path, locked_ev):
     return max(reply["width"], reply["height"])
 
 
-def test_frame_sizes(helper, large_image):
-    path, _, locked_ev = large_image
-    edge = preview_long_edge(helper, path, locked_ev)
-    assert edge == LARGE_INPUT_LONG_EDGE
-    for target in (SETTLED_LONG_EDGE, DRAG_LONG_EDGE):
-        reply, _ = render(helper, path, params(helper, locked_ev), limit_preview=True, interactive_scale=target / edge)
-        assert max(reply["width"], reply["height"]) == target
-    reply, _ = frame(helper, {"command": "thumbnail", "input": str(path), "film": FILM, "paper": PAPER,
-                              "params": params(helper, locked_ev), "long_side": THUMBNAIL_LONG_SIDE})
-    assert max(reply["width"], reply["height"]) == THUMBNAIL_LONG_SIDE
-
-
 @pytest.mark.parametrize("target", [SETTLED_LONG_EDGE, DRAG_LONG_EDGE])
 def test_preview_matches_full_render(helper, large_image, target, record):
     path, _, locked_ev = large_image
     edge = preview_long_edge(helper, path, locked_ev)
+    assert edge == LARGE_INPUT_LONG_EDGE
     _, preview = render(helper, path, params(helper, locked_ev), limit_preview=True, interactive_scale=target / edge)
+    assert max(preview.shape[:2]) == target
     _, full = render(helper, path, params(helper, locked_ev))
     check_small_frame(preview, full, target, f"preview {target} px vs full {edge} px", record)
 
@@ -117,6 +107,7 @@ def test_thumbnail_matches_full_render(helper, large_image, record):
     path, _, locked_ev = large_image
     _, thumbnail = frame(helper, {"command": "thumbnail", "input": str(path), "film": FILM, "paper": PAPER,
                                   "params": params(helper, locked_ev), "long_side": THUMBNAIL_LONG_SIDE})
+    assert max(thumbnail.shape[:2]) == THUMBNAIL_LONG_SIDE
     _, full = render(helper, path, params(helper, locked_ev))
     check_small_frame(thumbnail, full, THUMBNAIL_LONG_SIDE, "thumbnail vs full", record)
 

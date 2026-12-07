@@ -1,0 +1,300 @@
+{
+  "about": "Build recipe for Negs' tools/film_profiles (extract_pdf.py, build.py, finalize.py), used unchanged, in the format of data/profile-sources/kodak-e190/recipe.json. Source: KODAK PROFESSIONAL ULTRA COLOR Films / 100UC and 400UC, technical data E-4035, May 2007, PDF page 7 (0-based page 6). Charts are vector polylines (width 0.96 pt) on 1.0 pt frames. The spectral-dye-density frame is drawn as loose lines, which stocks/extract_colour.py turns into a rectangle; everything else is Negs' extractor as is.",
+  "stocks": {
+    "kodak_ultra_color_400": {
+      "type": "negative",
+      "support": "film",
+      "stage": "filming",
+      "use": "still",
+      "channel_model": "color",
+      "target_print": "kodak_portra_endura",
+      "densitometer": "status_M",
+      "log_sensitivity_density_over_min": 0.2,
+      "reference_illuminant": "D55",
+      "viewing_illuminant": "D50",
+      "dye_density_cmy_donor": "generic_a",
+      "dye_density_reconstruct_model": "dmid_dmin",
+      "data_trustability": 0.3,
+      "antihalation": "strong",
+      "stock": "kodak_ultra_color_400",
+      "name": "Kodak Ultra Color 400 (experimental)",
+      "iso": 400,
+      "datasheet_heading": "KODAK PROFESSIONAL ULTRA COLOR 400UC Film (E-4035, 2007): Characteristic Curves EI 400 (Status M, daylight, Log H Ref -1.44), Spectral-Sensitivity Curves (effective exposure 1/50 s, 0.2 above D-min), Spectral-Dye-Density Curves (midscale neutral and D-min)",
+      "notes": [
+        "E-4035 gives no RMS granularity, only a Print Grain Index (40 for a 4x6 print from 135, 4.4x; Kodak: not comparable with rms). Grain copies the shipped kodak_portra_400, as Negs did for Portra 400NC (PGI 41).",
+        "Target print Portra Endura, as Negs' Portra 400NC and 400VC from the same era."
+      ],
+      "print_grain_index_135_4x6": 40,
+      "grain_preset_from": "kodak_portra_400",
+      "data_owner": "Eastman Kodak Company",
+      "still_precedent": "the shipped Kodak Portra 160 and 400 (spektrafilm) and Negs' Portra 400NC and 400VC (E-190)"
+    }
+  },
+  "extraction": {
+    "kodak_ultra_color_400": {
+      "info": "Kodak Professional Ultra Color 400UC, KODAK Publication No. E-4035, May 2007, PDF page 7",
+      "source": {
+        "file": "e4035-100UC_400UC.pdf",
+        "sha256": "2aeeba769c24dcb390b9870f1322857d673b0eedbc655319c1054006a759b1dc",
+        "document": "KODAK PROFESSIONAL ULTRA COLOR Films / 100UC and 400UC, Technical Data, KODAK Publication No. E-4035",
+        "edition": "May 2007; Kodak no longer hosts it, copy from https://125px.com/docs/film/kodak/e4035-100UC_400UC.pdf"
+      },
+      "panels": {
+        "characteristic": {
+          "page": 6,
+          "frame": [
+            94.4,
+            82.64,
+            278.92,
+            267.17
+          ],
+          "frame_any_re": true,
+          "ticks": true,
+          "grid_width": 1.0,
+          "axes": {
+            "x": {
+              "pdf": "x",
+              "gridlines": [
+                -3.0,
+                -2.0,
+                -1.0,
+                0.0
+              ],
+              "frame": [
+                -4.0,
+                1.0
+              ]
+            },
+            "y": {
+              "pdf": "y",
+              "gridlines": [
+                3.0,
+                2.0,
+                1.0
+              ],
+              "frame": [
+                4.0,
+                0.0
+              ]
+            }
+          },
+          "curves": {
+            "density_curve_b": {
+              "color": "any",
+              "dashed": false,
+              "width": 0.96,
+              "polyline": true,
+              "select": {
+                "sort": "y_mid",
+                "index": 0,
+                "of": 3
+              }
+            },
+            "density_curve_g": {
+              "color": "any",
+              "dashed": false,
+              "width": 0.96,
+              "polyline": true,
+              "select": {
+                "sort": "y_mid",
+                "index": 1,
+                "of": 3
+              }
+            },
+            "density_curve_r": {
+              "color": "any",
+              "dashed": false,
+              "width": 0.96,
+              "polyline": true,
+              "select": {
+                "sort": "y_mid",
+                "index": 2,
+                "of": 3
+              }
+            }
+          }
+        },
+        "sensitivity": {
+          "page": 6,
+          "frame": [
+            84.46,
+            326.33,
+            285.0,
+            477.7
+          ],
+          "grid_width": 1.0,
+          "axes": {
+            "x": {
+              "pdf": "x",
+              "gridlines": [
+                400,
+                450,
+                500,
+                550,
+                600,
+                650,
+                700
+              ],
+              "frame": [
+                350,
+                750
+              ]
+            },
+            "y": {
+              "pdf": "y",
+              "gridlines": [
+                3.0,
+                2.0,
+                1.0
+              ],
+              "frame": [
+                4.0,
+                0.0
+              ]
+            }
+          },
+          "curves": {
+            "log_sensitivity_b": {
+              "color": "any",
+              "dashed": false,
+              "width": 0.96,
+              "polyline": true,
+              "min_items": 5,
+              "select": {
+                "sort": "x_mid",
+                "index": 1,
+                "of": 6
+              }
+            },
+            "log_sensitivity_g": {
+              "parts": [
+                {
+                  "color": "any",
+                  "dashed": false,
+                  "width": 0.96,
+                  "polyline": true,
+                  "min_items": 5,
+                  "select": {
+                    "sort": "x_mid",
+                    "index": 0,
+                    "of": 6
+                  }
+                },
+                {
+                  "color": "any",
+                  "dashed": false,
+                  "width": 0.96,
+                  "polyline": true,
+                  "min_items": 5,
+                  "select": {
+                    "sort": "x_mid",
+                    "index": 2,
+                    "of": 6
+                  }
+                },
+                {
+                  "color": "any",
+                  "dashed": false,
+                  "width": 0.96,
+                  "polyline": true,
+                  "min_items": 5,
+                  "select": {
+                    "sort": "x_mid",
+                    "index": 4,
+                    "of": 6
+                  }
+                }
+              ],
+              "note": "The magenta-forming layer is drawn in three pieces: its 395-405 nm start (8 segments), the run to 575 nm, and the fall to 600 nm."
+            },
+            "log_sensitivity_r": {
+              "parts": [
+                {
+                  "color": "any",
+                  "dashed": false,
+                  "width": 0.96,
+                  "polyline": true,
+                  "min_items": 5,
+                  "select": {
+                    "sort": "x_mid",
+                    "index": 3,
+                    "of": 6
+                  }
+                },
+                {
+                  "color": "any",
+                  "dashed": false,
+                  "width": 0.96,
+                  "polyline": true,
+                  "min_items": 5,
+                  "select": {
+                    "sort": "x_mid",
+                    "index": 5,
+                    "of": 6
+                  }
+                }
+              ],
+              "note": "The cyan-forming layer is drawn in two pieces, joined at 605 nm."
+            }
+          }
+        },
+        "spectral_density": {
+          "page": 6,
+          "frame": [
+            371.16,
+            315.92,
+            555.34,
+            500.35
+          ],
+          "frame_from_lines": true,
+          "ticks": true,
+          "grid_width": 1.0,
+          "axes": {
+            "x": {
+              "pdf": "x",
+              "gridlines": [
+                450,
+                500,
+                550,
+                600,
+                650
+              ],
+              "frame": [
+                400,
+                700
+              ]
+            },
+            "y": {
+              "pdf": "y",
+              "gridlines": [
+                2.5,
+                2.0,
+                1.5,
+                1.0,
+                0.5
+              ],
+              "frame": [
+                3.0,
+                0.0
+              ]
+            }
+          },
+          "curves": {
+            "dye_density_mid": {
+              "color": "any",
+              "dashes": "[ 2 2 ] 0",
+              "width": 0.96,
+              "polyline": true
+            },
+            "dye_density_min": {
+              "color": "any",
+              "dashes": "[] 0",
+              "width": 0.96,
+              "polyline": true
+            }
+          }
+        }
+      }
+    }
+  }
+}
